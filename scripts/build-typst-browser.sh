@@ -5,6 +5,7 @@ root="$PWD"
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
 npm install --prefix "$temp" --no-audit --no-fund --ignore-scripts --save-exact @jsfi/typst-wasm@0.1.0
+rm -rf typst/vendor
 mkdir -p typst/vendor/exam-zh-next typst/vendor/cjk
 cp -a "$temp/node_modules/@jsfi/typst-wasm" typst/vendor/compiler
 curl --fail --location --retry 3 --output "$temp/exam.tar.gz" https://packages.typst.org/preview/exam-zh-next-0.1.0.tar.gz
@@ -50,7 +51,7 @@ const c=new Compiler();for(const f of fonts)c.addFont(await readFile(path.join(v
 for(const f of packageFiles)c.addPackageFile('@preview/exam-zh-next:0.1.0','/'+f,await readFile(path.join(vendor,'exam-zh-next',f)));
 c.addFile('/main.typ',await readFile(path.join(vendor,'../example.typ')));c.setMain('/main.typ');
 for(const mode of ['student','teacher']){
- c.setInputs({'exam-mode':mode});const {pdf,diagnostics}=c.compilePdf();console.log(mode,diagnostics);
+ c.setInputs({'exam-mode':mode});const {pdf,diagnostics}=c.compilePdf({timestamp:0});console.log(mode,diagnostics);
  if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'))throw Error('Typst smoke test failed: '+mode);
  await writeFile(path.join(import.meta.dirname,mode+'.pdf'),pdf);
 }
