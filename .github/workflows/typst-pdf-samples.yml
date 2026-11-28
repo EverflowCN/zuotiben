@@ -2,6 +2,8 @@ name: Typst PDF samples
 on:
   push:
     branches: ['test/typst-pdf-samples']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,15 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Compile actual Typst student and teacher samples
+      - name: Compile original Everflow A4 PDF
         run: |
           mkdir -p sample-pdfs
-          printf '\ncp "$temp/student.pdf" "$temp/teacher.pdf" "$root/sample-pdfs/"\n' >> scripts/build-typst-browser.sh
           bash scripts/build-typst-browser.sh
           ls -lh sample-pdfs/
       - uses: actions/upload-artifact@v4
         with:
-          name: typst-student-teacher-pdfs
+          name: everflow-original-a4-pdf
           path: sample-pdfs/*.pdf
           if-no-files-found: error
           retention-days: 7
