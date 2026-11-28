@@ -74,6 +74,9 @@ jobs:
       - name: Audit Everflow package coverage against pinned TeX Live manifests
         run: python3 scripts/analyze-everflow-runtime.py
 
+      - name: Build Typst browser resources and smoke-test exam PDFs
+        run: bash scripts/build-typst-browser.sh
+
       - name: Enforce private-template boundary before public Pages upload
         run: node scripts/check-private-boundary.cjs
 
