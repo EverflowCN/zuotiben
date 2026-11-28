@@ -13,16 +13,21 @@ const questions=Array.from({length:12},(_,i)=>({id:'studio-'+i,type:'选择题',
  await page.waitForFunction(()=>document.querySelector('#typstPreview')?.dataset.layoutReady==='true',null,{timeout:120000});
  const result=await page.evaluate(()=>{
  const host=document.querySelector('#typstPreview'),status=document.querySelector('#pdfStatus'),toolbar=document.querySelector('.preview-toolbar');
+ function baseline(el){
+ const marker=document.createElement('span');
+ marker.style.cssText='display:inline-block;width:0;height:0;padding:0;border:0;margin:0;vertical-align:baseline';
+ el.prepend(marker);const y=marker.getBoundingClientRect().top;marker.remove();return y;
+ }
  const labels=[...host.querySelectorAll('.question-number')];
  const rows=labels.map(e=>{
  const line=e.closest('.question-line'),body=line.querySelector('.question-body'),numberRect=e.getBoundingClientRect(),rowRect=line.getBoundingClientRect();
- return {text:e.textContent.trim(),align:getComputedStyle(e).textAlign,baseline:getComputedStyle(line).alignItems,left:numberRect.left-rowRect.left,bodyLeft:body.getBoundingClientRect().left-rowRect.left};
+ return {text:e.textContent.trim(),align:getComputedStyle(e).textAlign,baseline:getComputedStyle(line).alignItems,left:numberRect.left-rowRect.left,bodyLeft:body.getBoundingClientRect().left-rowRect.left,baselineDelta:baseline(e)-baseline(body.querySelector('p,.semantic-content')||body)};
  });
  const b=status.getBoundingClientRect(),v=host.getBoundingClientRect(),t=toolbar.getBoundingClientRect();
  return {rows,statusPosition:getComputedStyle(status).position,statusBottom:b.bottom,hostTop:v.top,toolbarBottom:t.bottom,statusTop:b.top,hostHeight:v.height,overflow:document.documentElement.scrollWidth>innerWidth+1};
  });
  assert.ok(result.rows.length>=12,JSON.stringify(result));
- assert.ok(result.rows.every(r=>r.align==='left'&&r.baseline==='baseline'&&Math.abs(r.left)<1&&r.bodyLeft>0),JSON.stringify(result.rows));
+ assert.ok(result.rows.every(r=>r.align==='left'&&r.baseline==='baseline'&&Math.abs(r.left)<1&&r.bodyLeft>0&&Math.abs(r.baselineDelta)<1),JSON.stringify(result.rows));
  assert.ok(result.statusPosition==='relative'&&result.statusBottom<=result.hostTop+1&&result.toolbarBottom<=result.statusTop+1&&result.hostHeight>100&&!result.overflow,JSON.stringify(result));
  console.log(name,width,'PASS',JSON.stringify(result));
  await page.close();
