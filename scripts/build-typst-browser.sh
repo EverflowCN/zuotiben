@@ -102,6 +102,7 @@ const state={title:'数学二练习试卷',coverTitle:'数学二练习试卷',te
 {content:'计算二重积分 $\\iint_D(x+y)\\,\\mathrm{d}x\\mathrm{d}y$，其中 $D$ 由 $x=0$、$y=0$ 和 $x+y=1$ 围成。',section:'三、解答题',options:[],showOptions:false,gap:30}
 ]};
 const spec=globalThis.EverflowTemplateModes.mode('exam','a4');
+state.questions=state.questions.map((q,i)=>({...q,id:'sample-'+i,type:q.options.length?'选择题':q.section.includes('填空')?'填空题':'解答题'}));
 c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource(state,spec)));
 c.setMain('/main.typ');
 const {pdf,diagnostics}=c.compilePdf({timestamp:0});
@@ -109,4 +110,11 @@ console.log('Original Everflow A4',JSON.stringify(Array.from(diagnostics||[],d=>
 if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Original Everflow sample failed');
 fs.mkdirSync(path.join(root,'sample-pdfs'),{recursive:true});
 fs.writeFileSync(path.join(root,'sample-pdfs/Everflow-original-A4.pdf'),pdf);
+fs.writeFileSync(path.join(root,'sample-pdfs/fixture.json'),JSON.stringify(state));
+const {adaptMother}=await import(pathToFileURL(path.join(root,'typst/everflow-parity.mjs')));
+c.addFile('/everflow-template.typ',new TextEncoder().encode(adaptMother(fs.readFileSync(path.join(root,'paper/editor/everflow-template.txt'),'utf8'))));
+const revised=c.compilePdf({timestamp:0});
+console.log('Revised Everflow A4',JSON.stringify(Array.from(revised.diagnostics||[],d=>({severity:d.severity,message:d.message,path:d.path,line:d.line}))));
+if(!revised.pdf||revised.diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Revised Everflow sample failed');
+fs.writeFileSync(path.join(root,'sample-pdfs/Everflow-adapted-A4.pdf'),revised.pdf);
 JS
