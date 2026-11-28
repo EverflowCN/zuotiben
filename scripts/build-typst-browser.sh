@@ -112,4 +112,18 @@ for(const [template,layout] of [['exam','a4'],['exam','a3'],...['compact','stand
  if(expected.some((v,i)=>Math.abs(v-Number(size[i+1]))>1))throw Error('Body page geometry mismatch: '+info);
  console.log('Verified searchable text and page geometry',template,layout,size[1],size[2]);
 }
+if(process.env.EVERFLOW_REVIEW_DIR){
+ const review=path.resolve(process.env.EVERFLOW_REVIEW_DIR);
+ fs.mkdirSync(review,{recursive:true});
+ const questions=Array.from({length:12},(_,i)=>({
+  content:i===1?'第二题题干：设矩阵 $A=\\begin{bmatrix}1&2\\\\3&4\\end{bmatrix}$，计算行列式。':i===2?'第三题题干：'+('这是需要自动换行并保持悬挂缩进的测试正文。'.repeat(7)):'题干测试 '+(i+1)+'：计算 $1+1$。',
+  section:'选择题',options:['1','2','3','4'],showOptions:true
+ }));
+ const spec=globalThis.EverflowTemplateModes.mode('exam','a4');
+ c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource({...state,title:'题号对齐测试',questions},spec)));
+ c.setMain('/main.typ');
+ const {pdf,diagnostics}=c.compilePdf({timestamp:0});
+ if(!pdf||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Numbering fixture: '+JSON.stringify(Array.from(diagnostics||[],d=>({severity:d.severity,message:d.message}))));
+ fs.writeFileSync(path.join(review,'Everflow-numbering-A4.pdf'),pdf);
+}
 JS
