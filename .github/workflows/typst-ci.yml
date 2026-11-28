@@ -8,6 +8,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'index.html'
       - 'paper/index.html'
+      - 'paper/editor/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +21,15 @@ jobs:
         with:
           node-version: "22"
       - name: Compile student and teacher PDF with pinned WASM
+        env:
+          EVERFLOW_REVIEW_DIR: /tmp/everflow-numbering-review
         run: bash scripts/build-typst-browser.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: everflow-numbering-a4
+          path: /tmp/everflow-numbering-review/Everflow-numbering-A4.pdf
+          if-no-files-found: error
+          retention-days: 7
       - name: Install Chromium for browser smoke test
         run: |
           npm install --prefix /tmp/typst-browser-test --no-audit --no-fund playwright@1.51.1

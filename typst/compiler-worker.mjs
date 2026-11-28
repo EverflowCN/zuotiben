@@ -1,3 +1,4 @@
+import {adaptMother} from './everflow-parity.mjs';
 // Typst 0.15.1 WASM; all project content is handled in this worker.
 const manifestUrl=new URL('./vendor/manifest.json',import.meta.url);
 const base=new URL('./vendor/',import.meta.url);
@@ -9,7 +10,20 @@ self.onmessage=async({data})=>{
   await init({module_or_path:new URL(m.wasm,base)});
   const c=new Compiler();
   self.postMessage({stage:'正在加载中文及数学字体…'});
-  for(const path of m.fonts)c.addFont(await bytes(new URL(path,base)));
+  const legacy=data.profile==='everflow';
+  const site=new URL('../../',base);
+  for(const path of legacy?m.everflowFonts:m.fonts)c.addFont(await bytes(new URL(path,legacy?site:base)));
+  if(legacy){
+   for(const item of m.everflowFiles){
+    let content=await bytes(new URL(item.url,site));
+    if(item.path==='/everflow-template.typ'){
+     // Use the legacy family name (name ID 1) exposed by the original font.
+     content=new TextEncoder().encode(adaptMother(new TextDecoder().decode(content)));
+    }
+    c.addFile(item.path,content);
+   }
+   for(const item of data.files||[])c.addFile(item.path,new Uint8Array(item.bytes));
+  }
   self.postMessage({stage:'正在加载 exam-zh-next 0.1.0…'});
   for(const path of m.packageFiles)c.addPackageFile('@preview/exam-zh-next:0.1.0','/'+path,await bytes(new URL('exam-zh-next/'+path,base)));
   c.addFile('/main.typ',new TextEncoder().encode(data.source));c.setMain('/main.typ');c.setInputs({'exam-mode':data.mode==='teacher'?'teacher':'student'});
