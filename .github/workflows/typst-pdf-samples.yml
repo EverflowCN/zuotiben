@@ -1,0 +1,27 @@
+name: Typst PDF samples
+on:
+  push:
+    branches: ['test/typst-pdf-samples']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile actual Typst student and teacher samples
+        run: |
+          mkdir -p sample-pdfs
+          printf '\ncp "$temp/student.pdf" "$temp/teacher.pdf" "$root/sample-pdfs/"\n' >> scripts/build-typst-browser.sh
+          bash scripts/build-typst-browser.sh
+          ls -lh sample-pdfs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typst-student-teacher-pdfs
+          path: sample-pdfs/*.pdf
+          if-no-files-found: error
+          retention-days: 7
