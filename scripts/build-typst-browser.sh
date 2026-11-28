@@ -44,7 +44,15 @@ async function walk(dir,prefix=''){
 }
 const packageFiles=await walk(path.join(vendor,'exam-zh-next'));
 if(!packageFiles.includes('typst.toml'))throw Error('Invalid exam package');
-const manifest={binding,wasm,fonts,packageFiles};
+const siteRoot=path.resolve(vendor,'../..');
+const oldBase='paper/assets/vendor/typst/';
+const everflowFonts=['FandolSong-Regular.otf','FandolSong-Bold.otf','FandolHei-Regular.otf','FandolHei-Bold.otf','FandolKai-Regular.otf','TeXGyreTermesX-Regular.otf','TeXGyreTermesX-Bold.otf','TeXGyreTermesX-Italic.otf','XITS-Regular.otf','XITS-Bold.otf','XITSMath-Regular.otf'].map(f=>oldBase+'fonts/'+f);
+const everflowFiles=[
+ {path:'/everflow-template.typ',url:'paper/editor/everflow-template.txt'},
+ {path:'/zuotiben-qr.svg',url:'paper/assets/zuotiben-qr.svg'},
+ ...(await walk(path.join(siteRoot,oldBase,'mitex'))).map(f=>({path:'/vendor/typst/mitex/'+f,url:oldBase+'mitex/'+f}))
+];
+const manifest={binding,wasm,fonts,packageFiles,everflowFonts,everflowFiles};
 await writeFile(path.join(vendor,'manifest.json'),JSON.stringify(manifest));
 initSync({module:await readFile(new URL(wasmUrl))});
 const c=new Compiler();for(const f of fonts)c.addFont(await readFile(path.join(vendor,f)));
@@ -60,3 +68,47 @@ if(student.equals(teacher))throw Error('Student/teacher output identical');
 JS
 node "$temp/smoke.mjs" "$root/typst/vendor"
 echo 'Typst vendor assets and student/teacher PDF smoke test complete.'
+# Verify searchable text and real paper geometry, not just the PDF magic bytes.
+if ! command -v pdftotext >/dev/null || ! command -v pdfinfo >/dev/null; then
+  sudo apt-get update
+  sudo apt-get install -y poppler-utils
+fi
+# Validate original Everflow assets separately; no private template data is used.
+node --input-type=module - "$root" <<'JS'
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+const root=process.argv[2],vendor=path.join(root,'typst/vendor'),m=JSON.parse(fs.readFileSync(path.join(vendor,'manifest.json'),'utf8'));
+const runtime=await import(pathToFileURL(path.join(vendor,m.binding)));
+runtime.initSync({module:fs.readFileSync(path.join(vendor,m.wasm))});
+const c=new runtime.Compiler();
+for(const f of m.everflowFonts)c.addFont(fs.readFileSync(path.join(root,f)));
+for(const item of m.everflowFiles){
+ let content=fs.readFileSync(path.join(root,item.url));
+ if(item.path==='/everflow-template.typ')content=Buffer.from(content.toString('utf8').replaceAll('"TeX Gyre Termes X"','"TeXGyreTermesX"'));
+ c.addFile(item.path,content);
+}
+const watermark=fs.readFileSync(path.join(root,'paper/assets/watermark/water.png')).toString('base64');
+c.addFile('/watermark/water-9.svg',new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="175" height="900"><image href="data:image/png;base64,'+watermark+'" width="175" height="900" opacity="0.09"/></svg>'));
+const {buildTypstSource}=await import(pathToFileURL(path.join(root,'paper/editor/typst-template.js')));
+globalThis.window=globalThis;
+await import(pathToFileURL(path.join(root,'paper/editor/template-modes.js')));
+const state={title:'Everflow 原模板公开测试',template:'exam',layout:'a4',exportDate:'2026-11-28',questions:[{content:'公开测试题：计算 $1+1$。',section:'选择题',options:['1','2','3','4'],showOptions:true}]};
+for(const [template,layout] of [['exam','a4'],['exam','a3'],...['compact','standard','loose','single','padl','padp'].map(layout=>['book',layout])]){
+ const spec=globalThis.EverflowTemplateModes?.mode(template,layout);
+ if(!spec)throw Error('Unknown layout '+template+'/'+layout);
+ c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource({...state,template,layout},spec)));
+ c.setMain('/main.typ');const {pdf,diagnostics}=c.compilePdf({timestamp:0});
+ console.log('Original Everflow',template,layout,JSON.stringify(Array.from(diagnostics||[],d=>({severity:String(d.severity??''),message:String(d.message??''),path:String(d.path??d.file??''),line:d.line,hints:Array.from(d.hints||[],String),keys:Object.getOwnPropertyNames(Object.getPrototypeOf(d))})),null,2));
+ if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Everflow original-template compile failed');
+ const extracted=execFileSync('pdftotext',['-','-'],{input:Buffer.from(pdf)}).toString('utf8').replace(/\s+/g,'');
+ if(!extracted.includes('公开测试题'))throw Error('Missing searchable question text: '+template+'/'+layout);
+ const info=execFileSync('pdfinfo',['-f','2','-l','2','-'],{input:Buffer.from(pdf)}).toString('utf8');
+ const size=info.match(/Page\s+2\s+size:\s*([\d.]+)\s+x\s+([\d.]+)\s+pts/);
+ if(!size)throw Error('Body page missing: '+info);
+ const expected=[spec.widthMm*72/25.4,spec.heightMm*72/25.4];
+ if(expected.some((v,i)=>Math.abs(v-Number(size[i+1]))>1))throw Error('Body page geometry mismatch: '+info);
+ console.log('Verified searchable text and page geometry',template,layout,size[1],size[2]);
+}
+JS
