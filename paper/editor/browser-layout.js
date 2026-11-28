@@ -7,7 +7,20 @@ var MAX_REPAIR_PASSES=3;
 
 function clamp(value,min,max){return Math.min(max,Math.max(min,value))}
 function roundMm(value){return Math.round(value*10)/10}
-function nextFrame(){return new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve)})})}
+function nextFrame(){
+  // WebKit can defer rAF in a background or newly shown mobile pane. Layout
+  // must not hang forever waiting for two paints.
+  return new Promise(function(resolve){
+    var first=0,second=0,done=false;
+    var timer=setTimeout(finish,250);
+    function finish(){
+      if(done)return;done=true;clearTimeout(timer);
+      if(first)cancelAnimationFrame(first);if(second)cancelAnimationFrame(second);
+      resolve();
+    }
+    first=requestAnimationFrame(function(){second=requestAnimationFrame(finish)});
+  });
+}
 function abortError(){return new DOMException("分页已取消","AbortError")}
 function assertActive(signal){if(signal&&signal.aborted)throw abortError()}
 
