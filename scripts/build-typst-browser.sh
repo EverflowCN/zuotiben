@@ -44,7 +44,15 @@ async function walk(dir,prefix=''){
 }
 const packageFiles=await walk(path.join(vendor,'exam-zh-next'));
 if(!packageFiles.includes('typst.toml'))throw Error('Invalid exam package');
-const manifest={binding,wasm,fonts,packageFiles};
+const siteRoot=path.resolve(vendor,'../..');
+const oldBase='paper/assets/vendor/typst/';
+const everflowFonts=['FandolSong-Regular.otf','FandolSong-Bold.otf','FandolHei-Regular.otf','FandolHei-Bold.otf','FandolKai-Regular.otf','TeXGyreTermesX-Regular.otf','TeXGyreTermesX-Bold.otf','TeXGyreTermesX-Italic.otf','XITS-Regular.otf','XITS-Bold.otf','XITSMath-Regular.otf'].map(f=>oldBase+'fonts/'+f);
+const everflowFiles=[
+ {path:'/everflow-template.typ',url:'paper/editor/everflow-template.txt'},
+ {path:'/zuotiben-qr.svg',url:'paper/assets/zuotiben-qr.svg'},
+ ...(await walk(path.join(siteRoot,oldBase,'mitex'))).map(f=>({path:'/vendor/typst/mitex/'+f,url:oldBase+'mitex/'+f}))
+];
+const manifest={binding,wasm,fonts,packageFiles,everflowFonts,everflowFiles};
 await writeFile(path.join(vendor,'manifest.json'),JSON.stringify(manifest));
 initSync({module:await readFile(new URL(wasmUrl))});
 const c=new Compiler();for(const f of fonts)c.addFont(await readFile(path.join(vendor,f)));
