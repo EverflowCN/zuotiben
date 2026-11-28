@@ -90,7 +90,7 @@ for(const [template,layout] of [['exam','a4'],['exam','a3'],['book','a4']]){
  if(!spec)throw Error('Unknown layout '+template+'/'+layout);
  c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource({...state,template,layout},spec)));
  c.setMain('/main.typ');const {pdf,diagnostics}=c.compilePdf({timestamp:0});
- console.log('Original Everflow',template,layout,diagnostics);
+ console.log('Original Everflow',template,layout,JSON.stringify(Array.from(diagnostics||[],d=>({severity:String(d.severity??''),message:String(d.message??''),path:String(d.path??d.file??''),line:d.line,hints:Array.from(d.hints||[],String),keys:Object.getOwnPropertyNames(Object.getPrototypeOf(d))})),null,2));
  if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Everflow original-template compile failed');
 }
 JS
