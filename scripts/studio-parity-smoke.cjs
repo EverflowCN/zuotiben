@@ -8,9 +8,19 @@ const questions=Array.from({length:12},(_,i)=>({id:'studio-'+i,type:'选择题',
  for(const [width,height] of [[1440,1000],[390,844]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
  await page.addInitScript(q=>localStorage.setItem('zuotiben-local-paper-v1',JSON.stringify({title:'原工作室修复测试',template:'exam',layout:'a4',questions:q})),questions);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await page.goto('http://127.0.0.1:8765/paper/editor/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>!!window.EverflowEditor,null,{timeout:20000});
  if(width<768)await page.click('#previewModeButton');
- await page.waitForFunction(()=>document.querySelector('#typstPreview')?.dataset.layoutReady==='true',null,{timeout:120000});
+ try{
+ await page.waitForFunction(()=>document.querySelector('#typstPreview')?.dataset.layoutReady==='true'||document.querySelector('#typstPreview')?.dataset.layoutReady==='false',null,{timeout:30000,polling:100});
+ if(await page.locator('#typstPreview').getAttribute('data-layout-ready')!=='true')throw Error('Layout rejected');
+ }catch(e){
+ console.error(name,width,'PREVIEW FAILURE',JSON.stringify({errors,status:await page.locator('#pdfStatus').textContent(),preview:await page.locator('#typstPreview').evaluate(el=>({hidden:el.hidden,ready:el.dataset.layoutReady,display:getComputedStyle(el).display,width:el.clientWidth,children:el.children.length})),mode:await page.locator('body').getAttribute('class')}));
+ throw e;
+ }
  const result=await page.evaluate(()=>{
  const host=document.querySelector('#typstPreview'),status=document.querySelector('#pdfStatus'),toolbar=document.querySelector('.preview-toolbar');
  function baseline(el){
