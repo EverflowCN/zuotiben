@@ -1138,6 +1138,23 @@ async function systemPrint(){
     if(!armed)cleanup();
   }
 }
+async function downloadNativeTypstPdf(button){
+  if(pdfExporting||systemPrinting)return;
+  pdfExporting=true;
+  var buttons=[els.printButton,els.mobileDownloadButton,button].filter(Boolean);
+  buttons.forEach(function(b){b.disabled=true});
+  var current=revision,copy=deepClone(state),spec=modeInfoFor(copy);
+  copy.exportDate=localDate();
+  try{
+    els.pdfStatus.textContent="正在使用原 Everflow 母版编译 Typst 矢量 PDF…";
+    var adapter=await import("./typst-native-adapter.js?v=20261128");
+    var blob=await adapter.compileNativePdf(copy,spec,Object.assign({},answerMode),function(s){els.pdfStatus.textContent=s});
+    if(current!==revision)throw Error("题目已修改，请重新编译");
+    var result=await SAVE.saveBlob(blob,{fileName:(copy.coverTitle||copy.title||"Everflow")+"-Typst.pdf",mime:"application/pdf",extension:".pdf",preferNative:false});
+    if(result.method!=="cancelled")els.pdfStatus.textContent="Typst 矢量 PDF 已导出（实验版，分页可能与原预览不同，请核对）。";
+  }catch(e){els.pdfStatus.textContent="Typst 未导出："+(e.message||String(e));toast("请检查编译日志或暂用原有下载方式")}
+  finally{pdfExporting=false;buttons.forEach(function(b){b.disabled=false})}
+}
 async function downloadPdf(kind){
   var textMode=kind==="text";
   if(pdfExporting)return;
@@ -1216,6 +1233,8 @@ function init(){
    "saveProjectButton","resetOrderButton","clearButton","undoButton","redoButton","saveState","exportDateDisplay","coverPreviewTitle","coverPreviewDate","addQuestionButton","sectionManageButton","sectionPanel","addSectionButton","sectionList","batchBar","batchCount","batchGapInput","batchGapApplyButton","batchGapResetButton","batchSectionSelect","batchMoveSectionButton","batchClearButton","mobileDownloadButton","navigatorToggleButton","outlineTabButton","settingsTabButton","outlinePanel","settingsPanel","navigatorPanel","navigatorResizer","previewResizer","workspaceHeightResizer","workspaceProjects","outlineNav","tocEnabledToggle","tocEnabledSettings","workbench","editPane","previewPane","workbenchBackdrop","activeQuestionLabel","focusStemButton","focusOptionsButton","previewPrevPageButton","previewNextPageButton","previewPageIndicator","previewZoomOutButton","previewZoomInButton","previewZoomLabel","previewFitButton","prevQuestionButton","nextQuestionButton","questionNavPickerButton","questionNavCounter","questionNavPopover","questionNavMenu","selectAllQuestionsButton","selectChapterButton","clearQuestionSelectionButton","outlineSelectionSummary","editorGuideButton","editorGuideDialog","closeEditorGuideButton","finishEditorGuideButton","hideEditorGuideHint"
   ].forEach(function(id){els[id]=byId(id)});
   if(!load()){location.replace("../");return}
+  ["nativeTypstButton","mobileNativeTypstButton"].forEach(function(id){var button=byId(id);if(button)button.onclick=function(){downloadNativeTypstPdf(button)}});
+
   selectedId=state.questions[0].id;syncInputs();bindDrag(els.orderList);
   bindBrowserPreviewInteractions();
   loadUiState();
