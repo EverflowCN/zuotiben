@@ -7,7 +7,20 @@ var MAX_REPAIR_PASSES=3;
 
 function clamp(value,min,max){return Math.min(max,Math.max(min,value))}
 function roundMm(value){return Math.round(value*10)/10}
-function nextFrame(){return new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve)})})}
+function nextFrame(){
+  // WebKit can defer rAF in a background or newly shown mobile pane. Layout
+  // must not hang forever waiting for two paints.
+  return new Promise(function(resolve){
+    var first=0,second=0,done=false;
+    var timer=setTimeout(finish,250);
+    function finish(){
+      if(done)return;done=true;clearTimeout(timer);
+      if(first)cancelAnimationFrame(first);if(second)cancelAnimationFrame(second);
+      resolve();
+    }
+    first=requestAnimationFrame(function(){second=requestAnimationFrame(finish)});
+  });
+}
 function abortError(){return new DOMException("分页已取消","AbortError")}
 function assertActive(signal){if(signal&&signal.aborted)throw abortError()}
 
@@ -320,6 +333,7 @@ async function render(options){
         var ratio=Math.min(1,item.horizontalRatio,verticalRatio);
         if(ratio<.999){
           var next=Math.floor(item.scale*ratio*.995*1000)/1000;
+          if(next<MIN_SCALE)console.warn("Everflow measurement rejected",JSON.stringify({question:item.record.number,scale:item.scale,horizontalRatio:item.horizontalRatio,verticalRatio:verticalRatio,heightMm:item.heightMm,maxSegmentMm:item.maxSegmentMm,columnWidthMm:geo.columnWidthMm,columnHeightMm:geo.columnHeightMm}));
           if(next<MIN_SCALE)throw Object.assign(new Error("题目 "+item.record.number+" 低于 50% 仍无法安全排版，请改用更大纸张或拆分题目。"),{code:"LAYOUT_UNREADABLE",questionId:item.id});
           scales[item.id]=next;adjusted=true;
         }
@@ -369,7 +383,23 @@ async function render(options){
         logicalOffset+=page.columns.filter(function(column){return column.fragments.length}).length;
       });
       options.host.replaceChildren(fragment);await nextFrame();assertActive(signal);
-      var issues=validate(options.host);
+      // Validate physical paper geometry, not the device-dependent preview zoom.
+      // WebKit mixes CSS zoom and scrollHeight/clientHeight rounding; measuring
+      // the live scaled page can falsely report overflowing content.
+      var physicalPages=Array.from(options.host.querySelectorAll(".browser-paper-page"));
+      var savedZoom=physicalPages.map(function(page){
+        var saved=[page.style.getPropertyValue("zoom"),page.style.getPropertyPriority("zoom")];
+        page.style.setProperty("zoom","1","important");return saved;
+      });
+      var issues;
+      try{issues=validate(options.host)}
+      finally{
+        physicalPages.forEach(function(page,i){
+          if(savedZoom[i][0])page.style.setProperty("zoom",savedZoom[i][0],savedZoom[i][1]);
+          else page.style.removeProperty("zoom");
+        });
+      }
+      if(issues.length)console.warn("Everflow physical layout repair",JSON.stringify(issues));
       if(!issues.length){
         result={status:"ready",pageCount:pagination.pages.length,coverPageCount:coverCount,tocPageCount:tocCount,totalPageCount:pagination.pages.length+coverCount+tocCount,repairPass:pass,scales:scales,overflowQuestionIds:[]};break;
       }

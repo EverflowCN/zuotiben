@@ -957,8 +957,10 @@ async function setMode(preview){
   els.previewModeButton.setAttribute("aria-pressed",String(previewMode));
   syncViewportMode();
   // Mobile editing hides the preview; its old zoom may belong to tablet width.
-  // Recalculate immediately after making the physical paper host visible.
-  if(previewMode)applyPreviewZoom();
+  // Force geometry after showing the mobile pane, and cancel the duplicate
+  // debounce from syncViewportMode before invoking the immediate render.
+  if(previewMode){void els.typstPreview.offsetWidth;applyPreviewZoom()}
+  clearTimeout(previewCompileTimer);
   if(wantsLiveTypst()){
     var today=localDate();
     if(svgRevision!==revision||svgExportDate!==today)await refreshTypstPreview();
