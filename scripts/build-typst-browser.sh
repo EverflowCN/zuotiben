@@ -78,14 +78,18 @@ const runtime=await import(pathToFileURL(path.join(vendor,m.binding)));
 runtime.initSync({module:fs.readFileSync(path.join(vendor,m.wasm))});
 const c=new runtime.Compiler();
 for(const f of m.everflowFonts)c.addFont(fs.readFileSync(path.join(root,f)));
-for(const item of m.everflowFiles)c.addFile(item.path,fs.readFileSync(path.join(root,item.url)));
+for(const item of m.everflowFiles){
+ let content=fs.readFileSync(path.join(root,item.url));
+ if(item.path==='/everflow-template.typ')content=Buffer.from(content.toString('utf8').replaceAll('"TeX Gyre Termes X"','"TeX Gyre TermesX"'));
+ c.addFile(item.path,content);
+}
 const watermark=fs.readFileSync(path.join(root,'paper/assets/watermark/water.png')).toString('base64');
 c.addFile('/watermark/water-9.svg',new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="175" height="900"><image href="data:image/png;base64,'+watermark+'" width="175" height="900" opacity="0.09"/></svg>'));
 const {buildTypstSource}=await import(pathToFileURL(path.join(root,'paper/editor/typst-template.js')));
 globalThis.window=globalThis;
 await import(pathToFileURL(path.join(root,'paper/editor/template-modes.js')));
 const state={title:'Everflow 原模板公开测试',template:'exam',layout:'a4',exportDate:'2026-11-28',questions:[{content:'公开测试题：计算 $1+1$。',section:'选择题',options:['1','2','3','4'],showOptions:true}]};
-for(const [template,layout] of [['exam','a4'],['exam','a3'],['book','a4']]){
+for(const [template,layout] of [['exam','a4'],['exam','a3'],...['compact','standard','loose','single','padl','padp'].map(layout=>['book',layout])]){
  const spec=globalThis.EverflowTemplateModes?.mode(template,layout);
  if(!spec)throw Error('Unknown layout '+template+'/'+layout);
  c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource({...state,template,layout},spec)));
