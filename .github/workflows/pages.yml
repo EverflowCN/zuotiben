@@ -18,7 +18,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-typst:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build and validate Typst PDFs
+        run: bash scripts/build-typst-browser.sh
+      - name: Install Chromium
+        run: |
+          npm install --prefix /tmp/typst-browser-test --no-audit --no-fund playwright@1.51.1
+          /tmp/typst-browser-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify Typst editor before public deployment
+        run: |
+          python3 -m http.server 8765 > /tmp/typst-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          sleep 2
+          node typst/browser-smoke.cjs
   deploy:
+    needs: verify-typst
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
