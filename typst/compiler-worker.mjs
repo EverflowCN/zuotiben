@@ -20,7 +20,9 @@ self.onmessage=async({data})=>{
   for(const path of m.packageFiles)c.addPackageFile('@preview/exam-zh-next:0.1.0','/'+path,await bytes(new URL('exam-zh-next/'+path,base)));
   c.addFile('/main.typ',new TextEncoder().encode(data.source));c.setMain('/main.typ');c.setInputs({'exam-mode':data.mode==='teacher'?'teacher':'student'});
   self.postMessage({stage:'正在生成 PDF…'});
-  const {pdf,diagnostics}=c.compilePdf();
-  if(pdf)self.postMessage({pdf,diagnostics},[pdf.buffer]);else self.postMessage({diagnostics});
+  const {pdf,diagnostics:raw}=c.compilePdf();
+  // WASM-backed Diagnostic instances must be materialized before crossing Worker boundaries.
+  const diagnostics=Array.from(raw||[],d=>({severity:String(d.severity??''),message:String(d.message??''),path:String(d.path??d.file??''),line:d.line==null?null:Number(d.line),hints:Array.from(d.hints||[],String)}));
+  if(pdf){const copy=Uint8Array.from(pdf);self.postMessage({pdf:copy,diagnostics},[copy.buffer])}else self.postMessage({diagnostics});
  }catch(e){self.postMessage({error:String(e)})}
 };
