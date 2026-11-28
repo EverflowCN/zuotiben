@@ -42,3 +42,9 @@ body.editor-page #previewPane > #typstPreview {
 @media print {
   body.editor-page #previewPane > #pdfStatus {display:none!important}
 }
+
+/* Printed font dimensions must not be changed by mobile text autosizing. */
+body.editor-page :is(.paper-measurement-layer,.browser-paper-page) {
+  -webkit-text-size-adjust:100%!important;
+  text-size-adjust:100%!important;
+}
