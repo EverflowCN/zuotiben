@@ -68,11 +68,17 @@ if(student.equals(teacher))throw Error('Student/teacher output identical');
 JS
 node "$temp/smoke.mjs" "$root/typst/vendor"
 echo 'Typst vendor assets and student/teacher PDF smoke test complete.'
+# Verify searchable text and real paper geometry, not just the PDF magic bytes.
+if ! command -v pdftotext >/dev/null || ! command -v pdfinfo >/dev/null; then
+  sudo apt-get update
+  sudo apt-get install -y poppler-utils
+fi
 # Validate original Everflow assets separately; no private template data is used.
 node --input-type=module - "$root" <<'JS'
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
 const root=process.argv[2],vendor=path.join(root,'typst/vendor'),m=JSON.parse(fs.readFileSync(path.join(vendor,'manifest.json'),'utf8'));
 const runtime=await import(pathToFileURL(path.join(vendor,m.binding)));
 runtime.initSync({module:fs.readFileSync(path.join(vendor,m.wasm))});
@@ -96,5 +102,13 @@ for(const [template,layout] of [['exam','a4'],['exam','a3'],...['compact','stand
  c.setMain('/main.typ');const {pdf,diagnostics}=c.compilePdf({timestamp:0});
  console.log('Original Everflow',template,layout,JSON.stringify(Array.from(diagnostics||[],d=>({severity:String(d.severity??''),message:String(d.message??''),path:String(d.path??d.file??''),line:d.line,hints:Array.from(d.hints||[],String),keys:Object.getOwnPropertyNames(Object.getPrototypeOf(d))})),null,2));
  if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Everflow original-template compile failed');
+ const extracted=execFileSync('pdftotext',['-','-'],{input:Buffer.from(pdf)}).toString('utf8').replace(/\s+/g,'');
+ if(!extracted.includes('公开测试题'))throw Error('Missing searchable question text: '+template+'/'+layout);
+ const info=execFileSync('pdfinfo',['-f','2','-l','2','-'],{input:Buffer.from(pdf)}).toString('utf8');
+ const size=info.match(/Page\s+2\s+size:\s*([\d.]+)\s+x\s+([\d.]+)\s+pts/);
+ if(!size)throw Error('Body page missing: '+info);
+ const expected=[spec.widthMm*72/25.4,spec.heightMm*72/25.4];
+ if(expected.some((v,i)=>Math.abs(v-Number(size[i+1]))>1))throw Error('Body page geometry mismatch: '+info);
+ console.log('Verified searchable text and page geometry',template,layout,size[1],size[2]);
 }
 JS
