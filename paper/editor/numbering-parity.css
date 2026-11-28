@@ -1,0 +1,13 @@
+/* Main question numbers align at the left edge and first text baseline.
+   Do not alter the paper size, margins, font family, or body indentation. */
+:is(.paper-measurement-layer,.browser-paper-page) .paper-layout-item .question-line,
+.editor-main #paperSheet .question-line {
+  align-items: baseline !important;
+}
+:is(.paper-measurement-layer,.browser-paper-page) .paper-layout-item .question-number,
+.editor-main #paperSheet .question-number {
+  text-align:left !important;
+  align-self:baseline !important;
+  font-weight:400 !important;
+  line-height:inherit !important;
+}
