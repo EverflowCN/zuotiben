@@ -1,3 +1,4 @@
+import {adaptMother} from './everflow-parity.mjs';
 // Typst 0.15.1 WASM; all project content is handled in this worker.
 const manifestUrl=new URL('./vendor/manifest.json',import.meta.url);
 const base=new URL('./vendor/',import.meta.url);
@@ -17,7 +18,7 @@ self.onmessage=async({data})=>{
     let content=await bytes(new URL(item.url,site));
     if(item.path==='/everflow-template.typ'){
      // Use the legacy family name (name ID 1) exposed by the original font.
-     content=new TextEncoder().encode(new TextDecoder().decode(content).replaceAll('"TeX Gyre Termes X"','"TeXGyreTermesX"'));
+     content=new TextEncoder().encode(adaptMother(new TextDecoder().decode(content)));
     }
     c.addFile(item.path,content);
    }
