@@ -13,7 +13,14 @@ self.onmessage=async({data})=>{
   const site=new URL('../../',base);
   for(const path of legacy?m.everflowFonts:m.fonts)c.addFont(await bytes(new URL(path,legacy?site:base)));
   if(legacy){
-   for(const item of m.everflowFiles)c.addFile(item.path,await bytes(new URL(item.url,site)));
+   for(const item of m.everflowFiles){
+    let content=await bytes(new URL(item.url,site));
+    if(item.path==='/everflow-template.typ'){
+     // The existing OTF's name ID 16 is "TeX Gyre TermesX", not "TeX Gyre Termes X".
+     content=new TextEncoder().encode(new TextDecoder().decode(content).replaceAll('"TeX Gyre Termes X"','"TeX Gyre TermesX"'));
+    }
+    c.addFile(item.path,content);
+   }
    for(const item of data.files||[])c.addFile(item.path,new Uint8Array(item.bytes));
   }
   self.postMessage({stage:'正在加载 exam-zh-next 0.1.0…'});
