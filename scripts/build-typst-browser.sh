@@ -83,10 +83,11 @@ const root=process.argv[2],vendor=path.join(root,'typst/vendor'),m=JSON.parse(fs
 const runtime=await import(pathToFileURL(path.join(vendor,m.binding)));
 runtime.initSync({module:fs.readFileSync(path.join(vendor,m.wasm))});
 const c=new runtime.Compiler();
+const {adaptMother}=await import(pathToFileURL(path.join(root,'typst/everflow-parity.mjs')));
 for(const f of m.everflowFonts)c.addFont(fs.readFileSync(path.join(root,f)));
 for(const item of m.everflowFiles){
  let content=fs.readFileSync(path.join(root,item.url));
- if(item.path==='/everflow-template.typ')content=Buffer.from(content.toString('utf8').replaceAll('"TeX Gyre Termes X"','"TeXGyreTermesX"'));
+ if(item.path==='/everflow-template.typ')content=Buffer.from(adaptMother(content.toString('utf8')));
  c.addFile(item.path,content);
 }
 const watermark=fs.readFileSync(path.join(root,'paper/assets/watermark/water.png')).toString('base64');
