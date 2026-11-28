@@ -68,3 +68,29 @@ if(student.equals(teacher))throw Error('Student/teacher output identical');
 JS
 node "$temp/smoke.mjs" "$root/typst/vendor"
 echo 'Typst vendor assets and student/teacher PDF smoke test complete.'
+# Validate original Everflow assets separately; no private template data is used.
+node --input-type=module - "$root" <<'JS'
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const root=process.argv[2],vendor=path.join(root,'typst/vendor'),m=JSON.parse(fs.readFileSync(path.join(vendor,'manifest.json'),'utf8'));
+const runtime=await import(pathToFileURL(path.join(vendor,m.binding)));
+runtime.initSync({module:fs.readFileSync(path.join(vendor,m.wasm))});
+const c=new runtime.Compiler();
+for(const f of m.everflowFonts)c.addFont(fs.readFileSync(path.join(root,f)));
+for(const item of m.everflowFiles)c.addFile(item.path,fs.readFileSync(path.join(root,item.url)));
+const watermark=fs.readFileSync(path.join(root,'paper/assets/watermark/water.png')).toString('base64');
+c.addFile('/watermark/water-9.svg',new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="175" height="900"><image href="data:image/png;base64,'+watermark+'" width="175" height="900" opacity="0.09"/></svg>'));
+const {buildTypstSource}=await import(pathToFileURL(path.join(root,'paper/editor/typst-template.js')));
+globalThis.window=globalThis;
+await import(pathToFileURL(path.join(root,'paper/editor/template-modes.js')));
+const state={title:'Everflow 原模板公开测试',template:'exam',layout:'a4',exportDate:'2026-11-28',questions:[{content:'公开测试题：计算 $1+1$。',section:'选择题',options:['1','2','3','4'],showOptions:true}]};
+for(const [template,layout] of [['exam','a4'],['exam','a3'],['book','a4']]){
+ const spec=globalThis.EverflowTemplateModes?.mode(template,layout);
+ if(!spec)throw Error('Unknown layout '+template+'/'+layout);
+ c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource({...state,template,layout},spec)));
+ c.setMain('/main.typ');const {pdf,diagnostics}=c.compilePdf({timestamp:0});
+ console.log('Original Everflow',template,layout,diagnostics);
+ if(!pdf||Buffer.from(pdf.subarray(0,5)).toString()!=='%PDF-'||diagnostics.some(d=>d.severity==='error'||d.severity==='warning'))throw Error('Everflow original-template compile failed');
+}
+JS
