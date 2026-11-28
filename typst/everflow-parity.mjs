@@ -7,7 +7,7 @@ export function adaptMother(source) {
  replace('"TeX Gyre Termes X"','"TeXGyreTermesX"');
  // CSS choice spacing is a physical gap of 0.45 baseline. Make it a real stack
  // separation, not a collapsing block margin inside a layout callback.
- replace('layout(size => {','context {\n      let size = (width: cfg.content-width - 2.8em)');
+ replace('layout(size => {','context {\n      let size = (width: cfg.content-width - 2.8 * cfg.body-size)');
  replace('block(above: .45 * cfg.baseline, below: 0pt)[','block(above: 0pt, below: 0pt)[');
  replace('    })\n  }\n}\n\n#let everflow-question','    }\n  }\n}\n\n#let everflow-question');
  replace('  let question-body = [\n    #body\n    #if options.len() > 0 { everflow-choices(options, cfg) }\n  ]','  let question-body = if options.len() > 0 {\n    stack(dir: ttb, spacing: .45 * cfg.baseline, body, everflow-choices(options, cfg))\n  } else { body }');
