@@ -1,5 +1,5 @@
 // Adapter for the existing Everflow editor. Never overwrite or mutate the old mother template.
-import {buildTypstSource} from './typst-template.js?v=20261012-layout4';
+import {buildTypstSource} from './typst-parity-source.js?v=20261012-layout4';
 
 export function checkNativeCompatibility(state,spec,answerMode={}){
  const reasons=[];
