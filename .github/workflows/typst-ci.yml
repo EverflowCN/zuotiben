@@ -1,0 +1,34 @@
+name: Typst exam verification
+on:
+  pull_request:
+    paths:
+      - 'typst/**'
+      - 'scripts/build-typst-browser.sh'
+      - '.github/workflows/typst-ci.yml'
+      - '.github/workflows/pages.yml'
+      - 'index.html'
+      - 'paper/index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile student and teacher PDF with pinned WASM
+        run: bash scripts/build-typst-browser.sh
+      - name: Install Chromium for browser smoke test
+        run: |
+          npm install --prefix /tmp/typst-browser-test --no-audit --no-fund playwright@1.51.1
+          /tmp/typst-browser-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify real browser compilation
+        run: |
+          python3 -m http.server 8765 > /tmp/typst-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          sleep 2
+          node typst/browser-smoke.cjs
