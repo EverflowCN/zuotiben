@@ -1,0 +1,42 @@
+name: Typst PDF samples
+on:
+  push:
+    branches: ['test/typst-pdf-samples']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile original Everflow A4 PDF
+        run: |
+          mkdir -p sample-pdfs
+          bash scripts/build-typst-browser.sh
+          ls -lh sample-pdfs/
+      - name: Install original website PDF dependencies
+        run: bash scripts/install-pdf-vendor.sh
+      - name: Install Chromium
+        run: |
+          npm install --prefix /tmp/typst-browser-test --no-audit --no-fund playwright@1.51.1
+          /tmp/typst-browser-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture original website reference
+        run: |
+          python3 -m http.server 8765 > /tmp/typst-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          sleep 2
+          node typst/capture-original-reference.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: everflow-a4-parity-review
+          path: sample-pdfs/
+          if-no-files-found: error
+          retention-days: 7
