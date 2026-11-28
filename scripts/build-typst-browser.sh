@@ -96,10 +96,10 @@ globalThis.window=globalThis;
 await import(pathToFileURL(path.join(root,'paper/editor/template-modes.js')));
 const state={title:'数学二练习试卷',coverTitle:'数学二练习试卷',template:'exam',layout:'a4',exportDate:'2026-11-28',questions:[
 {content:'设函数 $f(x)=x^2+2x$，则 $f\u0027(1)$ 的值为（　　）。',section:'一、选择题',options:['2','3','4','5'],showOptions:true},
-{content:'设矩阵 $A=\\\\begin{bmatrix}1&2\\\\\\\\3&4\\\\end{bmatrix}$，则 $\\\\det A$ 等于（　　）。',section:'一、选择题',options:['-2','2','-1','1'],showOptions:true},
-{content:'计算 $\\\\int_0^1 x^2\\\\,\\\\mathrm{d}x=\\\\blankline$。',section:'二、填空题',options:[],showOptions:false},
+{content:'设矩阵 $A=\\begin{bmatrix}1&2\\\\3&4\\end{bmatrix}$，则 $\\det A$ 等于（　　）。',section:'一、选择题',options:['-2','2','-1','1'],showOptions:true},
+{content:'计算 $\\int_0^1 x^2\\,\\mathrm{d}x=$ ＿＿＿＿。',section:'二、填空题',options:[],showOptions:false},
 {content:'求函数 $f(x)=x^3-3x$ 的单调区间及极值。',section:'三、解答题',options:[],showOptions:false,gap:28},
-{content:'计算二重积分 $\\\\iint_D(x+y)\\\\,\\\\mathrm{d}x\\\\mathrm{d}y$，其中 $D$ 由 $x=0$、$y=0$ 和 $x+y=1$ 围成。',section:'三、解答题',options:[],showOptions:false,gap:30}
+{content:'计算二重积分 $\\iint_D(x+y)\\,\\mathrm{d}x\\mathrm{d}y$，其中 $D$ 由 $x=0$、$y=0$ 和 $x+y=1$ 围成。',section:'三、解答题',options:[],showOptions:false,gap:30}
 ]};
 const spec=globalThis.EverflowTemplateModes.mode('exam','a4');
 c.addFile('/main.typ',new TextEncoder().encode(buildTypstSource(state,spec)));
