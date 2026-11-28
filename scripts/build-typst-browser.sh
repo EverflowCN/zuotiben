@@ -92,7 +92,7 @@ for(const item of m.everflowFiles){
 }
 const watermark=fs.readFileSync(path.join(root,'paper/assets/watermark/water.png')).toString('base64');
 c.addFile('/watermark/water-9.svg',new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="175" height="900"><image href="data:image/png;base64,'+watermark+'" width="175" height="900" opacity="0.09"/></svg>'));
-const {buildTypstSource}=await import(pathToFileURL(path.join(root,'paper/editor/typst-template.js')));
+const {buildTypstSource}=await import(pathToFileURL(path.join(root,'paper/editor/typst-parity-source.js')));
 globalThis.window=globalThis;
 await import(pathToFileURL(path.join(root,'paper/editor/template-modes.js')));
 const state={title:'Everflow 原模板公开测试',template:'exam',layout:'a4',exportDate:'2026-11-28',questions:[{content:'公开测试题：计算 $1+1$。',section:'选择题',options:['1','2','3','4'],showOptions:true}]};
