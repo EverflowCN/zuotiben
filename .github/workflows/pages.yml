@@ -36,7 +36,9 @@ jobs:
           set -eu
           version=$(git -C source rev-parse --short=12 HEAD)
           sed -Ei "s/((desk\\.css|desk\\.js|auth\\.js)\\?v=)[[:alnum:]]+/\\1${version}/g" site/manage/index.html site/account/index.html
-          for file in site/manage/desk.js site/account/auth.js; do
+          if grep -q 'evera.top/membership/' site/account/index.html; then echo 'Unexpected membership navigation'; exit 1; fi
+          grep -q '淡蓝（默认）' site/manage/index.html
+          for file in site/manage/desk.js site/account/auth.js site/assets/theme.js; do
             node --check --input-type=module < "$file"
           done
       - uses: actions/checkout@v4
