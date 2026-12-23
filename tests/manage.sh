@@ -37,6 +37,12 @@ addEventListener('load',async()=>{
  fit();
  document.querySelectorAll('.actions button')[1].click();await tick();
  assert(document.querySelector('.pin'),'pin');
+ const bulk=label=>[...document.querySelectorAll('.bulk-bar button')].find(b=>b.textContent===label);
+ assert([...document.querySelectorAll('select')].every(s=>s.hidden),'no native select visible');
+ bulk('正选 / 全选').click();assert(get('rows').querySelector('input:checked'),'select all');
+ bulk('反选').click();assert(!get('rows').querySelector('input:checked'),'invert selection');
+ bulk('正选 / 全选').click();bulk('一键下架').click();await tick();assert(books[0].state==='offline','bulk offline');
+ bulk('正选 / 全选').click();bulk('批量上架').click();await tick();assert(books[0].state==='live','bulk publish');fit();
  get('add').click();assert(get('drawer').open,'editor');get('cancel').click();
  assert(!get('drawer').open,'cancel');
  for(const tab of document.querySelectorAll('nav button')){
