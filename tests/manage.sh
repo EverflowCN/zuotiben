@@ -37,6 +37,12 @@ addEventListener('load',async()=>{
  fit();
  document.querySelectorAll('.actions button')[1].click();await tick();
  assert(document.querySelector('.pin'),'pin');
+ document.querySelector('[data-page="styleForm"]').click();
+ const swatch=document.querySelector('[data-swatch="jade"]');assert(swatch,'theme swatch');swatch.click();
+ assert(document.documentElement.style.getPropertyValue('--accent')==='#176554','live theme preview');
+ get('resetStyle').click();assert(document.documentElement.style.getPropertyValue('--accent')==='#3979b9','restore saved theme');
+ document.querySelector('[data-swatch="plum"]').click();document.querySelector('[data-page="books"]').click();
+ assert(document.documentElement.style.getPropertyValue('--accent')==='#3979b9','discard unsaved preview');
  const bulk=label=>[...document.querySelectorAll('.bulk-bar button')].find(b=>b.textContent===label);
  assert([...document.querySelectorAll('select')].every(s=>s.hidden),'no native select visible');
  bulk('正选 / 全选').click();assert(get('rows').querySelector('input:checked'),'select all');
