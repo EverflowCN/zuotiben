@@ -13,8 +13,15 @@ const assert=(ok,label)=>{if(!ok)throw new Error(label)};
 assert(get('workspace').hidden,'initial gate');
 sessionStorage.setItem('ztb-access','fixture');
 const books=[{name:'代数练习',category:'数学',state:'live',year:2026,id:'test',created_at:'2026-01-01',priority:0}];
+window.confirm=()=>true;
+let created=false,invited=false;
 window.fetch=async(url,opts)=>{
  const {op,args}=JSON.parse(opts.body);
+ if(url.endsWith('ztb-admin-accounts')){
+  if(op==='create')created=args.name==='demo_123'&&args.password.length>=12;
+  if(op==='invite')invited=args.email==='test@example.org';
+  return Response.json({ok:true})
+ }
  if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:[],invitations:[]});
  if(!url.endsWith('ztb_books'))throw Error('unexpected route');
  if(op==='save')books[0]=args;
@@ -35,6 +42,12 @@ addEventListener('load',async()=>{
  for(const tab of document.querySelectorAll('nav button')){
  tab.click();await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
  }
+ assert(get('handle').value.startsWith('ztb_'),'generated name');
+ get('handle').value='demo_123';get('createAdmin').click();await tick();
+ assert(created&&!get('created').hidden&&get('createdPassword').value.length>=12,'username creation');fit();
+ get('byMail').click();assert(!get('createdPassword').value,'clear secret');
+ get('accounts').elements.namedItem('email').value='test@example.org';
+ get('inviteMail').click();await tick();assert(invited,'invitation');fit();
  dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
  assert(get('workspace').hidden,'history');
  parent.document.body.dataset.smoke='passed';
