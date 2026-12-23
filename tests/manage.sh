@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+cp -R site "$tmp/web"
+cd "$tmp/web"
+# The fake transport lives in this throwaway copy only. Production files stay intact.
+python3 - <<'PY'
+from pathlib import Path
+p=Path("manage/index.html")
+script="""<script>
+const get=id=>document.getElementById(id);
+const assert=(ok,label)=>{if(!ok)throw new Error(label)};
+assert(get('workspace').hidden,'initial gate');
+sessionStorage.setItem('ztb-access','fixture');
+const books=[{name:'代数练习',category:'数学',state:'live',year:2026,id:'test',created_at:'2026-01-01',priority:0}];
+window.fetch=async(url,opts)=>{
+ const {op,args}=JSON.parse(opts.body);
+ if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:[],invitations:[]});
+ if(!url.endsWith('ztb_books'))throw Error('unexpected route');
+ if(op==='save')books[0]=args;
+ return Response.json(books)
+};
+addEventListener('load',async()=>{
+ try {
+ const tick=()=>new Promise(done=>setTimeout(done,80));
+ await tick();
+ assert(!get('workspace').hidden&&get('login').hidden,'permission gate');
+ assert(get('rows').textContent.includes('代数练习'),'books');
+ const fit=()=>assert(document.documentElement.scrollWidth<=innerWidth+1,'overflow '+innerWidth);
+ fit();
+ document.querySelectorAll('.actions button')[1].click();await tick();
+ assert(document.querySelector('.pin'),'pin');
+ get('add').click();assert(get('drawer').open,'editor');get('cancel').click();
+ assert(!get('drawer').open,'cancel');
+ for(const tab of document.querySelectorAll('nav button')){
+ tab.click();await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
+ }
+ dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+ assert(get('workspace').hidden,'history');
+ parent.document.body.dataset.smoke='passed';
+ }catch(e){parent.document.body.dataset.smoke='failed-'+e.message}
+});
+</script>"""
+p.write_text(p.read_text().replace('<script type="module"',script+'<script type="module"'))
+PY
+python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
+server=$!
+trap 'kill "$server" || true' EXIT
+sleep 1
+for width in 390 1366; do
+  echo "<body><iframe src='/manage/' width='$width' height='820'></iframe></body>" > check.html
+  google-chrome --headless --disable-gpu --no-first-run --user-data-dir="$tmp/profile$width" --window-size="$width,860" --virtual-time-budget=4500 --dump-dom http://127.0.0.1:8765/check.html > "$tmp/result"
+  grep -o 'data-smoke="[^"]*"' "$tmp/result" || true
+  grep -q 'data-smoke="passed"' "$tmp/result"
+done

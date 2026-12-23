@@ -31,6 +31,20 @@ jobs:
           for table in materials materials_2026 feedback erratas_2026; do
             jq -e 'type == "array"' "data/$table.json" > /dev/null
           done
+      - name: Version management and account assets together
+        run: |
+          set -eu
+          version=$(git -C source rev-parse --short=12 HEAD)
+          sed -Ei "s/((desk\\.css|desk\\.js|auth\\.js)\\?v=)[[:alnum:]]+/\\1${version}/g" site/manage/index.html site/account/index.html
+          for file in site/manage/desk.js site/account/auth.js; do
+            node --check --input-type=module < "$file"
+          done
+      - uses: actions/checkout@v4
+        with:
+          path: publisher
+          persist-credentials: false
+      - name: Smoke test management UI with local fixtures
+        run: bash publisher/tests/manage.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
