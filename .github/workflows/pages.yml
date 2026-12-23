@@ -1,113 +1,52 @@
 name: Deploy GitHub Pages
-
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
-  # Build the Pages artifact from EverflowCN/aldine on each run.
   schedule:
     - cron: "17 2,14 * * *"
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
 jobs:
-  verify-typst:
-    runs-on: ubuntu-24.04
+  prepare:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: EverflowCN/zuotiben-top
+          ref: main
           persist-credentials: false
-      - uses: actions/setup-node@v4
+          path: source
+      - name: Export tracked site and check required files
+        run: |
+          set -eu
+          git -C source rev-parse HEAD
+          mkdir site
+          git -C source archive HEAD | tar -x -C site --exclude=.github
+          cd site
+          for file in index.html assets/index.js assets/index.css; do test -s "$file"; done
+          for table in materials materials_2026 feedback erratas_2026; do
+            jq -e 'type == "array"' "data/$table.json" > /dev/null
+          done
+      - uses: actions/upload-pages-artifact@v3
         with:
-          node-version: "22"
-      - name: Build and validate Typst PDFs
-        run: bash scripts/build-typst-browser.sh
-      - name: Install Chromium
-        run: |
-          npm install --prefix /tmp/typst-browser-test --no-audit --no-fund playwright@1.51.1
-          /tmp/typst-browser-test/node_modules/.bin/playwright install --with-deps chromium
-      - name: Verify Typst editor before public deployment
-        run: |
-          python3 -m http.server 8765 > /tmp/typst-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          sleep 2
-          node typst/browser-smoke.cjs
+          path: site
   deploy:
-    needs: verify-typst
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node for Aldine
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Mirror all files from EverflowCN/aldine to /latex/aldine
-        run: bash scripts/sync-aldine.sh
-
-      - name: Build real Aldine React frontend for /latex/
-        run: |
-          cd latex/aldine
-          npm ci --no-audit --no-fund
-          npm test -w apps/web -- latex-
-          npm run typecheck -w apps/web
-          npm run build -w apps/web
-          cd ../..
-          node scripts/aldine-build-preview.mjs
-          rm -rf latex/aldine/node_modules latex/aldine/apps/web/dist
-          find latex/aldine -type d -name node_modules -prune -exec rm -rf {} +
-
-      # Deploy the just-built Aldine frontend directly from the current
-      # workflow workspace. Never push generated Vite asset filenames back to
-      # main: concurrent edits otherwise cause rename/rename rebase conflicts.
-      # EverflowCN/aldine remains the upstream source of truth.
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v5
         with:
           enablement: true
-
-      - name: Vendor local PDF libraries
-        run: bash scripts/install-pdf-vendor.sh
-
-      - name: Cache GitHub-hosted BusyTeX core and optional TeX Live collections
-        uses: actions/cache@v4
-        with:
-          path: latex/browser-test/core/busytex
-          key: busytex-three-collections-v1.4.x-46ebb621-a1
-
-      - name: Build browser-only BusyTeX test from own fork
-        run: bash scripts/build-busytex-browser.sh
-
-      - name: Audit Everflow package coverage against pinned TeX Live manifests
-        run: python3 scripts/analyze-everflow-runtime.py
-
-      - name: Build Typst browser resources and smoke-test exam PDFs
-        run: bash scripts/build-typst-browser.sh
-
-      - name: Enforce private-template boundary before public Pages upload
-        run: node scripts/check-private-boundary.cjs
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-
-      - name: Deploy
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,5 @@
+# zuotiben.top
+
+本站由 GitHub Pages 发布。请在 [zuotiben-top](https://github.com/EverflowCN/zuotiben-top) 的 main 分支维护网站。发布时直接导出该分支的完整静态站点，检查首页、样式、脚本和数据后上线。
+
+每天北京时间 10:17 和 22:17 定时同步，也可在 Actions 中手动运行 Deploy GitHub Pages。向本仓库 main 推送也会触发发布。
