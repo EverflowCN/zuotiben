@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 import json
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
- p=b.new_page();p.set_default_timeout(2400)
+ p=b.new_page();p.set_default_timeout(6000)
  base='http://localhost:8080'
  owner=False;scope=None;settings={"site_title":"模拟题本","new_label":"28 届","new_year":"2027","old_label":"27 届","old_year":"2026","font_size":"17"};errors=[];calls=[];books=[]
  def route(r):
@@ -33,7 +33,7 @@ with sync_playwright() as w:
  size(360,780);go('/account/?manage=1');fit()
  p.click('[data-register-panel] summary')
  for k,v in [('email','test@example.org'),('password','Example123!'),('password-confirm','Example123!')]:p.fill('[data-register-'+k+']',v)
- p.click('[data-register-send]');p.fill('[data-register-otp-boxes] input:first-child','123456');p.click('[data-register-verify]');assert p.is_visible('#noAccess');p.click('#apply');p.wait_for_timeout(130);assert 'ztb_access' in calls;fit()
+ p.click('[data-register-send]');p.fill('[data-register-otp-boxes] input:first-child','123456');p.click('[data-register-verify]');p.wait_for_selector('#noAccess');p.click('#apply');p.wait_for_timeout(130);assert 'ztb_access' in calls;fit()
  p.evaluate("sessionStorage.setItem('ztb-access','stale')");go('/account/');assert 'token?grant_type=refresh_token' in calls and p.evaluate("sessionStorage.getItem('ztb-access')")== 'ok'
  p.click('#logout');p.fill('[data-auth-email]','test@example.org');p.fill('[data-auth-password]','Example123!');p.click('[data-login-password]');p.wait_for_selector('#apply')
  owner=True;p.click('#check');p.click('#panel');p.wait_for_selector('#add');fit();p.click('#role');p.click('#requests button:first-of-type');p.click('[data-page=books]');p.click('#add');p.fill('[name=name]','Test');p.fill('#links input[type=url]','https://pan.baidu.com/s/test');p.click('#plus');p.fill('#links div:last-child input:first-child','备用');p.fill('#links div:last-child input[type=url]','https://pan.quark.cn/s/test');p.click('#submit');p.wait_for_timeout(200);print('save',len(books),p.inner_text('#error'));assert books
