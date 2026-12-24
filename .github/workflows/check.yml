@@ -1,0 +1,24 @@
+name: Test candidate
+on:
+  push:
+    branches: [test/ztb-accounts-1224]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 0740e25a5ef2e8f8b7836feac1a39d1baa22b5ac
+          path: site
+          persist-credentials: false
+      - run: |
+          python -m pip install playwright
+          cd site
+          python -m http.server 8080 &
+          sleep 1
+          python ../tests/accounts.py
+      - run: bash tests/manage.sh
