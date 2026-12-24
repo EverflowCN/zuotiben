@@ -58,6 +58,7 @@ addEventListener('load',async()=>{
  const refresh=[...get('accounts').querySelectorAll('button')].find(b=>b.textContent==='刷新管理员列表');
  assert(refresh,'administrator refresh');refresh.click();await tick();
  assert(get('msg').textContent.includes('管理员列表已刷新'),'administrator refresh result');
+ get('byName').click();
  assert(get('handle').value.startsWith('ztb_'),'generated name');
  get('handle').value='demo_123';get('createAdmin').click();await tick();
  assert(created&&!get('created').hidden&&get('createdPassword').value.length>=12,'username creation');fit();
