@@ -24,3 +24,10 @@ for repo in ['.','site']:
   for k,r in dict(patterns,other=r'(?i)(?<![a-z])(?:weixin|wechat|qq|wxid|vx|telegram|tel:|mailto:|discord\.gg|bilibili\.com/|weibo\.com/)|流年若水|二维码|粉丝群|进群|群聊|加群|群主|私信|客服|联系站长|个人主页|抖音|知乎').items():
    count=len(re.findall(r,s,re.I))
    if count: print("MATCH",repo,n,k,count)
+from concurrent.futures import ThreadPoolExecutor
+def check(p):
+ qr=subprocess.run(['zbarimg','-q','--raw',str(p)],capture_output=True)
+ raw=subprocess.run(['tesseract',str(p),'stdout','-l','chi_sim+eng','--psm','11'],capture_output=True)
+ s=re.sub(r'\s+','',raw.stdout.decode(errors='ignore'))
+ if qr.returncode==0 or raw.returncode or re.search(r'微信|公众号|群号|交流群|联系方式|加群|QQ[群:：0-9]|[\w.]+@\w+\.\w+|(?<!\d)1[3-9]\d{9}(?!\d)',s,re.I): print('CHECK_IMAGE',p.name,qr.returncode,raw.returncode)
+with ThreadPoolExecutor(4) as pool:list(pool.map(check,[p for p in pathlib.Path('site/assets').rglob('*') if p.suffix in ('.jpg','.png')]))
