@@ -10,3 +10,17 @@ for repo in ['.','site']:
   for k,r in patterns.items():
    count=len(re.findall(r,s,re.I))
    if count:print('REVIEW',repo,name,k,count)
+import collections
+for repo in ['.','site']:
+ names=subprocess.check_output(['git','-C',repo,'ls-files','-z']).decode().strip('\0').split('\0')
+ print("FILES",repo,len(names),collections.Counter(pathlib.Path(n).suffix for n in names).most_common(22))
+ for n in names:
+  p=pathlib.Path(repo,n)
+  if p.is_symlink() or n=='tests/privacy.py':continue
+  if p.suffix.lower() in ('.webp','.png','.jpg','.jpeg','.gif','.avif','.pdf','.zip'):print("MEDIA",repo,n);continue
+  try:s=p.read_text()
+  except UnicodeError:continue
+  s=re.sub(r'\\u([0-9a-fA-F]{4})',lambda m:chr(int(m[1],16)),s)
+  for k,r in dict(patterns,other=r'(?i)(?<![a-z])(?:weixin|wechat|qq|wxid|vx|telegram|tel:|mailto:|discord\.gg|bilibili\.com/|weibo\.com/)|流年若水|二维码|粉丝群|进群|群聊|加群|群主|私信|客服|联系站长|个人主页|抖音|知乎').items():
+   count=len(re.findall(r,s,re.I))
+   if count: print("MATCH",repo,n,k,count)
