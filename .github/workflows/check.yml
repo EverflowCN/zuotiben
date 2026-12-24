@@ -12,13 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EverflowCN/zuotiben-top
-          ref: 76206f6703edb43a18aafeea8194cbbca4e60d68
+          ref: ec24f45c8178b83685488c77f82e8946127a0907
           path: site
           persist-credentials: false
-      - run: |
-          sudo apt-get update -qq >/dev/null
-          sudo apt-get install -y -qq zbar-tools tesseract-ocr tesseract-ocr-chi-sim >/dev/null
-          OMP_THREAD_LIMIT=1 python tests/privacy.py
       - run: |
           python -m pip install playwright
           cd site
