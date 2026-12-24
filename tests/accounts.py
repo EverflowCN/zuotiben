@@ -21,7 +21,7 @@ with sync_playwright() as w:
    data={'owner':owner,'style':{'cols':3,'density':'normal','theme':'ink'}}
   if path=='ztb_access':data=[dict(email='test@example.org',uid='abc')]
   if path=='ztb_books':
-   if body.get('op')=='save':books.append({**body['args'],'id':1,'created_at':'2026-01-01'})
+   if body.get('op')=='save':body['args']['year']=int(body['args']['year']);books.append({**body['args'],'id':1,'created_at':'2026-01-01'})
    data=books
   if path=='ztb_catalog':data=books
   r.fulfill(status=status,json=data,headers={'Access-Control-Allow-Origin':'*'})
@@ -36,7 +36,7 @@ with sync_playwright() as w:
  p.evaluate("sessionStorage.setItem('ztb-access','stale')");go('/account/');assert 'token?grant_type=refresh_token' in calls and p.evaluate("sessionStorage.getItem('ztb-access')")== 'ok'
  p.click('#logout');p.fill('[data-auth-email]','test@example.org');p.fill('[data-auth-password]','Example123!');p.click('[data-login-password]');p.wait_for_selector('#apply')
  owner=True;p.click('#check');p.click('#panel');p.wait_for_selector('#add');fit();p.click('#role');p.click('#requests button:first-child');p.click('[data-page=books]');p.click('#add');p.fill('[name=name]','Test');p.fill('#links input[type=url]','https://pan.baidu.com/s/test');p.click('#plus');p.fill('#links div:last-child input:first-child','备用');p.fill('#links div:last-child input[type=url]','https://pan.quark.cn/s/test');p.click('#submit');p.wait_for_timeout(200);print('save',len(books),p.inner_text('#error'));assert books
- go('/');print(p.locator('body').inner_text()[:245]);p.click('#open');p.wait_for_selector('article a');assert p.locator('article a').count()==2
+ go('/');print(p.locator('body').inner_text()[:245]);p.click('a.download');assert p.locator('dialog:visible a').count()==2;p.keyboard.press('Escape');p.click('#open');p.wait_for_selector('article a');assert p.locator('article a').count()==2
  p.click('#ai')
  for x,y in [(320,640),(390,844),(768,1024),(1024,768),(844,390)]:
   size(x,y);p.wait_for_timeout(90);fit();box=p.locator('aside iframe').bounding_box();print(box);assert box['width']>=x-4 and box['height']>y-100
