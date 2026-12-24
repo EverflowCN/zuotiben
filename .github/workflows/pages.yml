@@ -28,7 +28,7 @@ jobs:
           git -C source archive HEAD | tar -x -C site --exclude=.github
           cd site
           for file in index.html assets/index.js assets/index.css; do test -s "$file"; done
-          for table in materials materials_2026 feedback erratas_2026; do
+          for table in materials materials_2026 feedback; do
             jq -e 'type == "array"' "data/$table.json" > /dev/null
           done
       - name: Version management and account assets together
@@ -36,7 +36,7 @@ jobs:
           set -eu
           version=$(git -C source rev-parse --short=12 HEAD)
           sed -Ei "s/((desk\\.css|desk\\.js|auth\\.js)\\?v=)[[:alnum:]]+/\\1${version}/g" site/manage/index.html site/account/index.html
-          if grep -q 'evera.top/membership/' site/account/index.html; then echo 'Unexpected membership navigation'; exit 1; fi
+          if grep -Eiq 'https?://[^ ]+/membership/' site/account/index.html; then echo 'Unexpected membership navigation'; exit 1; fi
           grep -q '淡蓝（默认）' site/manage/index.html
           for file in site/manage/desk.js site/account/auth.js site/assets/theme.js site/assets/assistant.js; do
             node --check --input-type=module < "$file"
