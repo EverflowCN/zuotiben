@@ -33,7 +33,7 @@ with sync_playwright() as w:
  p.click('[data-register-panel] summary')
  for k,v in [('email','test@example.org'),('password','Example123!'),('password-confirm','Example123!')]:p.fill('[data-register-'+k+']',v)
  p.click('[data-register-send]');p.fill('[data-register-otp-boxes] input:first-child','123456');p.click('[data-register-verify]');p.click('#apply');p.wait_for_timeout(130);assert 'ztb_access' in calls;fit()
- p.evaluate("sessionStorage.setItem('ztb-access','stale')");go('/account/');assert 'token?grant_type=refresh_token' in calls
+ p.evaluate("sessionStorage.setItem('ztb-access','stale')");go('/account/');assert 'token?grant_type=refresh_token' in calls and p.evaluate("sessionStorage.getItem('ztb-access')")== 'ok'
  p.click('#logout');p.fill('[data-auth-email]','test@example.org');p.fill('[data-auth-password]','Example123!');p.click('[data-login-password]');p.wait_for_selector('#apply')
  owner=True;p.click('#check');p.click('#panel');p.wait_for_selector('#add');fit();p.click('#role');p.click('#requests button:first-child');p.click('[data-page=books]');p.click('#add');p.fill('[name=name]','Test');p.fill('#links input[type=url]','https://pan.baidu.com/s/test');p.click('#plus');p.fill('#links div:last-child input:first-child','备用');p.fill('#links div:last-child input[type=url]','https://pan.quark.cn/s/test');p.click('#submit');p.wait_for_timeout(200);print('save',len(books),p.inner_text('#error'));assert books
  go('/');print(p.locator('body').inner_text()[:245]);p.click('#open');p.wait_for_selector('article a');assert p.locator('article a').count()==2
