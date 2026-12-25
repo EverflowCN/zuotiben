@@ -77,6 +77,7 @@ with sync_playwright() as w:
  go('/');p.wait_for_selector('#catalog-error');assert p.get_by_placeholder('搜索 2028 年资料...').count()==1;assert '2026 年资料' not in p.inner_text('body')
  p.get_by_text('27 届',exact=True).click();assert p.get_by_placeholder('搜索 2027 年资料...').count()==1
  p.get_by_text('资料服务暂不可用，请刷新重试。',exact=True).wait_for()
+ p.wait_for_timeout(500);assert p.is_visible('#catalog-error button')
  outage=False
  p.click('#catalog-error button');p.wait_for_selector('.card-links button')
  print('Fallback and recovery passed')
