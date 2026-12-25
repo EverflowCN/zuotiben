@@ -4,7 +4,7 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
  p=b.new_page();p.set_default_timeout(6000)
  base='http://localhost:8080'
- owner=False;scope=None;settings={"site_title":"模拟题本","new_label":"28 届","new_year":"2027","old_label":"27 届","old_year":"2026","font_size":"17"};errors=[];calls=[];books=[]
+ notes=[];owner=False;scope=None;settings={"site_title":"模拟题本","new_label":"28 届","new_year":"2027","old_label":"27 届","old_year":"2026","font_size":"17"};errors=[];calls=[];books=[]
  def route(r):
   url=r.request.url
   if url.startswith(base):return r.continue_()
@@ -19,7 +19,13 @@ with sync_playwright() as w:
   if path=='verify' or path.startswith('token'):data={'access_token':'ok','refresh_token':'rr'}
   if path=='ztb_manage':
    if not owner and not scope:status=403
-   data={'can_books':scope=='books','can_style':scope=='style','owner':owner,'style':{'cols':3,'density':'normal','theme':'ink'}}
+   data={'can_feedback':scope=='review','can_books':scope=='books','can_style':scope=='style','owner':owner,'style':{'cols':3,'density':'normal','theme':'ink'}}
+  if path=='ztb_notes':
+   a=body['args'];op=body['op']
+   if op=='submit':notes.append(dict(**a,id=len(notes),state='pending',rev=1,created='2026-12-25',reply='',display_text=''))
+   if op=='list':data=[n for n in notes if n['state']==a['state']]
+   if op=='public':notes[a['id']].update(**a,state='public')
+   if op=='wall':data=[dict(kind=n['kind'],display_text=n['display_text'],reply=n['reply'],day='2026-12-25') for n in notes if n['state']=='public']
   if path=='ztb_style':data=settings
   if path=='ztb_access':data=[dict(email='test@example.org',uid='abc')]
   if path=='ztb_books':
@@ -57,4 +63,11 @@ with sync_playwright() as w:
  p.click('#bulk');p.click('#all');p.click('#move');p.click('#bin');p.click('#bulk');p.click('#old');assert p.locator('.item').count()==0
  p.click('#bin');p.click('#bulk');p.click('#all');p.click('#purge');assert p.locator('.item').count()==0;fit()
  p.click('#hide');p.click('#config');p.fill('#endpoint','https://model.example.org/v1/chat/completions');p.fill('#model','fixture');p.fill('#key','fixture');p.click('#settings .primary');p.fill('textarea','question');p.click('#composer button');p.wait_for_selector('article.assistant');assert p.inner_text('article.assistant')=='test answer';fit()
+ size(360,780);go('/');p.click('a[href="/feedback/"]');fit()
+ for i in range(3):
+  p.locator('nav button').nth(i).click();p.fill('#subject','高数');p.fill('#body','测试说明'+str(i));p.click('#send');p.wait_for_function("document.querySelector('output').textContent.includes('已收到')")
+ assert len(notes)==3 and not p.locator('article').count()
+ scope='review';go('/manage/');p.wait_for_selector('#noteList article');fit();assert not p.is_visible('#books') and not p.is_visible('#role')
+ p.locator('#noteList textarea').first.fill('审核后的摘要');p.get_by_text('审核并公开').first.click();p.wait_for_timeout(250)
+ go('/feedback/');p.wait_for_selector('article');assert '审核后的摘要' in p.inner_text('section') and '测试说明' not in p.inner_text('section')
  assert not errors,errors
