@@ -24,7 +24,7 @@ window.fetch=async(url,opts)=>{
  }
  if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:[],invitations:[]});
  if(!url.endsWith('ztb_books'))throw Error('unexpected route');
- if(op==='save')books[0]=args;
+ if(op==='save')books[0]=args; if(op==='bulk_state')books[0].state=args.state;
  return Response.json(books)
 };
 addEventListener('load',async()=>{
