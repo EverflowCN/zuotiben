@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EverflowCN/zuotiben-top
-          ref: c2e2dc8bf407ab4e4026692db04b5012657c3cba
+          ref: 6872fd4a1088ccd8e35da72b30b49f90e36e8a17
           path: site
           persist-credentials: false
       - run: |
@@ -25,3 +25,22 @@ jobs:
           sleep 1
           python ../tests/accounts.py
       - run: bash tests/manage.sh
+      - name: Verify protected endpoints
+        run: |
+          python - <<'PY'
+          import urllib.request as u, urllib.error as e, json
+          base='https://xzodetdohinktagxuwhs.supabase.co/functions/v1/ztb-public/'
+          def check(path,data,status):
+              req=u.Request(base+path,json.dumps(data).encode(),{'Origin':'https://zuotiben.top','Content-Type':'application/json'})
+              try:
+                  with u.urlopen(req,timeout=12) as res:
+                      assert res.status==status and res.headers.get('Access-Control-Allow-Origin')=='https://zuotiben.top'
+                      assert isinstance(json.load(res),(list,dict))
+              except e.HTTPError as err:
+                  assert err.code==status,(path,err.code)
+          check('ztb_style',{},200)
+          check('ztb_catalog',{},200)
+          check('ztb_notes',{'op':'wall'},200)
+          check('ztb_notes',{'op':'submit','args':{}},400)
+          check('ztb_notes',{'op':'list'},403)
+          PY
