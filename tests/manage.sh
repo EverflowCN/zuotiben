@@ -49,7 +49,26 @@ addEventListener('load',async()=>{
  bulk('反选').click();assert(!get('rows').querySelector('input:checked'),'invert selection');
  bulk('正选 / 全选').click();bulk('一键下架').click();await tick();assert(books[0].state==='offline','bulk offline');
  bulk('正选 / 全选').click();bulk('批量上架').click();await tick();assert(books[0].state==='live','bulk publish');fit();
- get('add').click();assert(get('drawer').open,'editor');get('cancel').click();
+ get('add').click();assert(get('drawer').open,'editor');
+ const drawer=get('drawer'), body=get('drawerBody'), title=drawer.querySelector('header'), actions=drawer.querySelector('footer');
+ assert(body&&body.scrollTop===0,'editor starts at top');
+ const initialHeader=title.getBoundingClientRect().top,initialFooter=actions.getBoundingClientRect().bottom;
+ for(let i=0;i<4;i++)get('plus').click();
+ assert(get('links').children.length===5,'add links');
+ const first=get('links').firstElementChild;
+ const [name,link,caption,remove]=first.children;
+ assert(link.getBoundingClientRect().top>=name.getBoundingClientRect().bottom+7,'link row gap');
+ assert(caption.getBoundingClientRect().top>=link.getBoundingClientRect().bottom+7,'caption row gap');
+ assert(getComputedStyle(first).display==='grid','link card layout');
+ assert(body.scrollHeight>body.clientHeight,'drawer body scrolls');
+ assert(body.scrollWidth<=body.clientWidth+1,'no drawer body horizontal overflow');
+ body.scrollTop=body.scrollHeight;await tick();
+ assert(body.scrollTop>0,'editor scrolled');
+ assert(Math.abs(title.getBoundingClientRect().top-initialHeader)<1,'header stays visible');
+ assert(Math.abs(actions.getBoundingClientRect().bottom-initialFooter)<1,'save stays visible');
+ assert(get('submit').getBoundingClientRect().bottom<=drawer.getBoundingClientRect().bottom,'save inside drawer');
+ remove.click();assert(get('links').children.length===4,'remove link');
+ get('cancel').click();get('add').click();assert(body.scrollTop===0,'reopen resets scroll');get('cancel').click();
  assert(!get('drawer').open,'cancel');
  for(const tab of document.querySelectorAll('nav button')){
  tab.click();await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
