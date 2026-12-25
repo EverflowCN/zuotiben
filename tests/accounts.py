@@ -4,7 +4,7 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
  p=b.new_page();p.set_default_timeout(6000)
  base='http://localhost:8080'
- notes=[];owner=False;scope=None;settings={"site_title":"模拟题本","new_label":"28 届","new_year":"2027","old_label":"27 届","old_year":"2026","font_size":"17"};errors=[];calls=[];books=[]
+ outage=False;notes=[];owner=False;scope=None;settings={"site_title":"模拟题本","new_label":"29 届","new_year":"2029","old_label":"28 届","old_year":"2028","font_size":"17"};errors=[];calls=[];books=[]
  def route(r):
   url=r.request.url
   if url.startswith(base):return r.continue_()
@@ -26,6 +26,7 @@ with sync_playwright() as w:
    if op=='list':data=[n for n in notes if n['state']==a['state']]
    if op=='public':notes[a['id']].update(**a,state='public')
    if op=='wall':data=[dict(kind=n['kind'],display_text=n['display_text'],reply=n['reply'],day='2026-12-25') for n in notes if n['state']=='public']
+  if outage and path in ('ztb_style','ztb_catalog'):return r.abort()
   if path=='ztb_style':data=settings
   if path=='ztb_access':data=[dict(email='test@example.org',uid='abc')]
   if path=='ztb_books':
@@ -50,7 +51,7 @@ with sync_playwright() as w:
  scope='style';owner=False;go('/manage/');assert p.is_visible('#styleForm') and not p.is_visible('#add') and not p.is_visible('#role');fit()
  scope='books';go('/manage/');assert p.is_visible('#add') and not p.is_visible('[data-page=styleForm]')
  p.click('.actions .bulk-danger');p.click('[data-filter=trash]');p.wait_for_selector('.actions button');assert books[0]['deleted_at'];p.click('.actions button');p.click('[data-filter=""]');p.wait_for_selector('.actions .bulk-danger');assert not books[0]['deleted_at'];fit()
- go('/');p.wait_for_selector('text=28 届');assert p.title()=='模拟题本';assert p.get_by_placeholder('搜索 2027 年资料...').count()==1;print(p.locator('body').inner_text()[:245]);p.context.grant_permissions(['clipboard-read','clipboard-write']);p.wait_for_selector('.card-links button');assert p.locator('.card-links a').count()==2
+ go('/');p.wait_for_selector('text=29 届');assert p.title()=='模拟题本';assert p.get_by_placeholder('搜索 2029 年资料...').count()==1;print(p.locator('body').inner_text()[:245]);p.context.grant_permissions(['clipboard-read','clipboard-write']);p.wait_for_selector('.card-links button');assert p.locator('.card-links a').count()==2
  for name,href in [('复制链接','https://pan.baidu.com/s/test'),('复制备用','https://pan.quark.cn/s/test')]:
   p.get_by_role('button',name=name,exact=True).click();p.wait_for_function('(v)=>navigator.clipboard.readText().then(s=>s===v)',arg=href)
  fit();p.click('#open');p.wait_for_selector('article a');assert p.locator('article a').count()==2
@@ -70,4 +71,14 @@ with sync_playwright() as w:
  scope='review';go('/manage/');p.wait_for_selector('#noteList article');fit();assert not p.is_visible('#books') and not p.is_visible('#role')
  p.locator('#noteList textarea').first.fill('审核后的摘要');p.get_by_text('审核并公开').first.click();p.wait_for_timeout(250)
  go('/feedback/');p.wait_for_selector('article');assert '审核后的摘要' in p.inner_text('section') and '测试说明' not in p.inner_text('section')
+ outage=True
+ go('/');p.wait_for_selector('#catalog-error');assert p.get_by_placeholder('搜索 2029 年资料...').count()==1
+ p.evaluate("localStorage.removeItem('ztb-public-settings-v21')")
+ go('/');p.wait_for_selector('#catalog-error');assert p.get_by_placeholder('搜索 2028 年资料...').count()==1;assert '2026 年资料' not in p.inner_text('body')
+ p.get_by_text('27 届',exact=True).click();assert p.get_by_placeholder('搜索 2027 年资料...').count()==1
+ p.get_by_text('资料服务暂不可用，请刷新重试。',exact=True).wait_for()
+ p.wait_for_timeout(500);assert p.is_visible('#catalog-error button')
+ outage=False
+ p.click('#catalog-error button');p.wait_for_selector('.card-links button')
+ print('Fallback and recovery passed')
  assert not errors,errors
