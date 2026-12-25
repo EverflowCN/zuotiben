@@ -25,7 +25,7 @@ with sync_playwright() as w:
    if op=='submit':notes.append(dict(**a,id=len(notes),state='pending',rev=1,created='2026-12-25',reply='',display_text=''))
    if op=='list':data=[n for n in notes if n['state']==a['state']]
    if op=='public':notes[a['id']].update(**a,state='public')
-   if op=='wall':data=[dict(kind=n['kind'],display_text=n['display_text'],reply=n['reply'],day='2026-12-25') for n in notes if n['state']=='public']
+   if op=='wall':data=[dict(category=n['category'],material=n['material'],public_title=n['public_title'],kind=n['kind'],display_text=n['display_text'],reply=n['reply'],day='2026-12-25') for n in notes if n['state']=='public']
   if outage and path in ('ztb_style','ztb_catalog'):return r.abort()
   if path=='ztb_style':data=settings
   if path=='ztb_access':data=[dict(email='test@example.org',uid='abc')]
@@ -66,11 +66,15 @@ with sync_playwright() as w:
  p.click('#hide');p.click('#config');p.fill('#endpoint','https://model.example.org/v1/chat/completions');p.fill('#model','fixture');p.fill('#key','fixture');p.click('#settings .primary');p.fill('textarea','question');p.click('#composer button');p.wait_for_selector('article.assistant');assert p.inner_text('article.assistant')=='test answer';fit()
  size(360,780);go('/');p.click('a[href="/feedback/"]');fit()
  for i in range(3):
-  p.locator('nav button').nth(i).click();p.fill('#subject','高数');p.fill('#body','测试说明'+str(i));p.click('#send');p.wait_for_function("document.querySelector('output').textContent.includes('已收到')")
+  p.locator('nav button').nth(i).click();p.click('#open');fit()
+  if not i:p.click('#types button:nth-of-type(2)');p.fill('#chapter','P25 第3题')
+  p.fill('#subject','高数');p.fill('#body','测试说明'+str(i));p.click('#send');p.wait_for_selector('section [role=status]')
  assert len(notes)==3 and not p.locator('article').count()
  scope='review';go('/manage/');p.wait_for_selector('#noteList article');fit();assert not p.is_visible('#books') and not p.is_visible('#role')
- p.locator('#noteList textarea').first.fill('审核后的摘要');p.get_by_text('审核并公开').first.click();p.wait_for_timeout(250)
- go('/feedback/');p.wait_for_selector('article');assert '审核后的摘要' in p.inner_text('section') and '测试说明' not in p.inner_text('section')
+ p.locator('#noteList article input').first.fill('公开书名');p.locator('#noteList textarea').first.fill('审核后的摘要');p.get_by_text('审核并公开').first.click();p.wait_for_timeout(250)
+ go('/feedback/');p.wait_for_selector('.book');assert not p.is_visible('article');p.click('.book summary');p.wait_for_selector('article');assert '审核后的摘要' in p.inner_text('section') and '测试说明' not in p.inner_text('section')
+ p.click('#categories button:nth-child(2)');assert not p.locator('.book').count();p.fill('#search','公开书名');assert p.is_visible('article');fit()
+ size(1280,800);fit();p.click('#open');fit();p.click('#cancel')
  outage=True
  go('/');p.wait_for_selector('#catalog-error');assert p.get_by_placeholder('搜索 2029 年资料...').count()==1
  p.evaluate("localStorage.removeItem('ztb-public-settings-v21')")
