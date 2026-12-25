@@ -44,3 +44,11 @@ jobs:
           check('ztb_notes',{'op':'submit','args':{}},400)
           check('ztb_notes',{'op':'list'},403)
           PY
+      - name: Verify published assets
+        run: |
+          curl -fsS "https://zuotiben.top/?check=$GITHUB_SHA" > /tmp/home
+          grep -F 'assets/index.js?v=23' /tmp/home
+          curl -fsS "https://zuotiben.top/assets/theme.js?v=23" > /tmp/theme
+          grep -qF '/functions/v1/ztb-public/' /tmp/theme
+          curl -fsS "https://zuotiben.top/feedback/?check=$GITHUB_SHA" > /tmp/wall
+          grep -qF 'wall.js?v=23' /tmp/wall
