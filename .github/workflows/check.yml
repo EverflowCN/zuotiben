@@ -52,3 +52,20 @@ jobs:
           grep -qF '/functions/v1/ztb-public/' /tmp/theme
           curl -fsS "https://zuotiben.top/feedback/?check=$GITHUB_SHA" > /tmp/wall
           grep -qF 'wall.js?v=23' /tmp/wall
+      - name: Test browser access and direct RPC restrictions
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import re
+          key=re.search("const apikey='([^']+)'",open('site/assets/theme.js').read())[1]
+          with sync_playwright() as pw:
+              b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+              p=b.new_page()
+              p.goto('https://zuotiben.top/feedback/',wait_until='domcontentloaded')
+              for name in ('ztb_notes','ztb_catalog','ztb_style'):
+                  for prefix in ('functions/v1/ztb-public/','rest/v1/rpc/'):
+                      status=p.evaluate("""async ([key,prefix,name])=> (await fetch('https://xzodetdohinktagxuwhs.supabase.co/'+prefix+name,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(name==='ztb_notes'?{op:'wall',args:{}}:{})})).status""",[key,prefix,name])
+                      print(name,prefix,status)
+                      assert status in ((200,) if prefix.startswith('functions') else (401,403,404))
+              b.close()
+          PY
