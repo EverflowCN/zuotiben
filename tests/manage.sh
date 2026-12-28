@@ -22,7 +22,8 @@ window.fetch=async(url,opts)=>{
   if(op==='invite')invited=args.email==='test@example.org';
   return Response.json({ok:true})
  }
- if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:[],invitations:[]});
+ if(url.endsWith('ztb_notes'))return Response.json(['error','want'].map(kind=>({kind,subject:'sample',created:'2026-01-01',body:'private sample',display_text:'',reply:''})));
+ if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:window.demoAdmins||[],invitations:[]});
  if(!url.endsWith('ztb_books'))throw Error('unexpected route');
  if(op==='save')books[0]=args; if(op==='bulk_state')books[0].state=args.state;
  return Response.json(books)
@@ -50,6 +51,8 @@ addEventListener('load',async()=>{
  bulk('选本页').click();get('next').click();
  assert(!get('rows').querySelector('input:checked')&&document.querySelector('.bulk-bar span').textContent.includes('10 / 11'),'page scope');
  get('prev').click();assert(get('rows').querySelectorAll('input:checked').length===10,'selection preserved');
+ get('resetBooks').click();
+ get('stats').querySelector('[data-filter="trash"]').click();assert(!get('trashInfo').hidden,'trash info');
  get('resetBooks').click();
  get('missingLinks').click();assert(get('rows').children.length===1,'exclude linked');
  books.splice(1);get('refresh').click();await tick();
@@ -91,8 +94,20 @@ addEventListener('load',async()=>{
  }
  assert(get('people').textContent.includes('暂无已授权管理员'),'empty administrator list');
  const refresh=[...get('accounts').querySelectorAll('button')].find(b=>b.textContent==='刷新管理员列表');
+ window.demoAdmins=[{email:'demo@example.org',uid:'fixture',can_books:true}];
  assert(refresh,'administrator refresh');refresh.click();await tick();
  assert(get('msg').textContent.includes('管理员列表已刷新'),'administrator refresh result');
+ const account=get('people').querySelector('[data-account]');
+ account.querySelector('input').click();assert(account.classList.contains('modified'),'scope change');
+ account.lastElementChild.click();assert(!account.classList.contains('modified'),'scope rollback');
+ get('adminSearch').value='absent';get('adminSearch').dispatchEvent(new Event('input'));assert(account.hidden,'admin search');
+ get('adminSearch').value='';get('adminSearch').dispatchEvent(new Event('input'));
+ document.querySelector('[data-page="notes"]').click();await tick();
+ get('noteKinds').children[1].click();assert(get('noteList').querySelectorAll('article:not([hidden])').length===1,'note filter');
+ const note=get('noteList').querySelector('article'),preview=note.querySelector('details');
+ note.querySelector('textarea').value='safe summary';note.querySelector('textarea').dispatchEvent(new Event('input'));
+ preview.open=true;fit();assert(preview.textContent.includes('safe summary')&&!preview.textContent.includes('private sample'),'preview privacy');
+ document.querySelector('[data-page="accounts"]').click();await tick();fit();
  get('byName').click();
  assert(get('handle').value.startsWith('ztb_'),'generated name');
  get('handle').value='demo_123';get('createAdmin').click();await tick();
