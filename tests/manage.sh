@@ -67,6 +67,9 @@ addEventListener('load',async()=>{
  assert(Math.abs(title.getBoundingClientRect().top-initialHeader)<1,'header stays visible');
  assert(Math.abs(actions.getBoundingClientRect().bottom-initialFooter)<1,'save stays visible');
  assert(get('submit').getBoundingClientRect().bottom<=drawer.getBoundingClientRect().bottom,'save inside drawer');
+ const order=first.querySelector('.link-order');
+ order.children[2].click();assert(get('links').children[1]===first,'move link down');
+ order.children[1].click();assert(get('links').firstElementChild===first,'move link up');
  remove.click();assert(get('links').children.length===4,'remove link');
  get('cancel').click();get('add').click();assert(body.scrollTop===0,'reopen resets scroll');get('cancel').click();
  assert(!get('drawer').open,'cancel');
