@@ -91,7 +91,7 @@ addEventListener('load',async()=>{
  get('cancel').click();get('add').click();assert(body.scrollTop===0,'reopen resets scroll');get('cancel').click();
  assert(!get('drawer').open,'cancel');
  for(const tab of document.querySelectorAll('nav button')){
- tab.click();await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
+ tab.click();assert(!document.querySelector('.desk-glide'),'no floating navigation line');await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
  }
  assert(get('people').textContent.includes('暂无已授权管理员'),'empty administrator list');
  const refresh=[...get('accounts').querySelectorAll('button')].find(b=>b.textContent==='刷新管理员列表');
@@ -104,7 +104,7 @@ addEventListener('load',async()=>{
  get('adminSearch').value='absent';get('adminSearch').dispatchEvent(new Event('input'));assert(account.hidden,'admin search');
  get('adminSearch').value='';get('adminSearch').dispatchEvent(new Event('input'));
  document.querySelector('[data-page="notes"]').click();await tick();
- get('noteKinds').children[1].click();assert(get('noteList').querySelectorAll('article:not([hidden])').length===1,'note filter');
+ get('noteKinds').children[1].click();assert(!document.querySelector('.desk-glide'),'no floating filter line');assert(get('noteList').querySelectorAll('article:not([hidden])').length===1,'note filter');
  const note=get('noteList').querySelector('article'),preview=note.querySelector('details');
  note.querySelector('textarea').value='safe summary';note.querySelector('textarea').dispatchEvent(new Event('input'));
  preview.open=true;fit();assert(preview.textContent.includes('safe summary')&&!preview.textContent.includes('private sample'),'preview privacy');
