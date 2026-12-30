@@ -26,7 +26,11 @@ window.fetch=async(url,opts)=>{
   return Response.json({ok:true})
  }
  if(url.endsWith('ztb_notes'))return Response.json(['error','want'].map(kind=>({kind,id:kind,rev:1,subject:'sample',created:'2026-01-01',body:'private sample',display_text:'',reply:''})));
- if(url.endsWith('ztb_import_admin'))return Response.json({enabled:false,today:0,count:1,accounts:[{uid:'demo',email:'admin@example.org',used:0}],pending:[{id:'1',email:'demo',item:{url:'https://pan.baidu.com/s/example',year:2026,name:'示例',cover:'https://example.org/image.jpg',tags:[{"icon":"作者","color":"#345ca5","bg":"#e6efff","symbol":"","radius":8,"outline":false,"text":"李林"},{"icon":"书本","color":"#b7394b","bg":"#ffe9ed","symbol":"","radius":8,"outline":false,"text":"王道"},{"icon":"作者","color":"#7042dc","bg":"#eee8ff","symbol":"","radius":8,"outline":false,"text":"张宇"},{"icon":"自定","color":"#2468a9","bg":"#e6f2ff","symbol":"⭐","radius":8,"outline":false,"text":"考研"}]}}],secret:op==='issue'?'mock-key':null});
+ if(url.endsWith('ztb_import_admin')&&op==='switch'){
+  if(!window.checkedSwitch){window.checkedSwitch=true;return new Response('{}',{status:400})}
+  window.importEnabled=args.enabled;
+ }
+ if(url.endsWith('ztb_import_admin'))return Response.json({enabled:!!window.importEnabled,today:0,count:1,accounts:[{uid:'demo',email:'admin@example.org',used:0}],pending:[{id:'1',email:'demo',item:{url:'https://pan.baidu.com/s/example',year:2026,name:'示例',cover:'https://example.org/image.jpg',tags:[{"icon":"作者","color":"#345ca5","bg":"#e6efff","symbol":"","radius":8,"outline":false,"text":"李林"},{"icon":"书本","color":"#b7394b","bg":"#ffe9ed","symbol":"","radius":8,"outline":false,"text":"王道"},{"icon":"作者","color":"#7042dc","bg":"#eee8ff","symbol":"","radius":8,"outline":false,"text":"张宇"},{"icon":"自定","color":"#2468a9","bg":"#e6f2ff","symbol":"⭐","radius":8,"outline":false,"text":"考研"}]}}],secret:op==='issue'?'mock-key':null});
  if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:window.demoAdmins||[],invitations:[]});
  if(!url.endsWith('ztb_books'))throw Error('unexpected route');
  if(op==='save')books[0]=args; if(op==='bulk_state')books[0].state=args.state;
@@ -147,6 +151,10 @@ addEventListener('load',async()=>{
  assert(!get('drawer').open,'cancel');
  get('importTab').click();await tick();fit();
  assert(get('impPanel').textContent.includes('示例'),'import queue');
+ const toggle=()=>get('impPanel').querySelector('button').click();
+ toggle();await tick();assert(get('impInfo').textContent.includes('400')&&get('impInfo').textContent.includes('关闭'),'switch failure');
+ toggle();await tick();assert(get('impPanel').textContent.includes('已开启'),'enabled');
+ toggle();await tick();assert(get('impPanel').textContent.includes('已关闭'),'disabled');
  assert(get('impPanel').querySelectorAll('.ztb-tag').length===4&&get('impPanel').textContent.includes('预览封面')&&!get('impPanel').querySelector('img'),'tags and private preview');fit();
  [...get('impPanel').querySelectorAll('button')].find(b=>b.textContent==='生成密钥').click();await tick();
  assert(get('impPanel').querySelector('input').value==='mock-key','one-time key');
