@@ -1,0 +1,28 @@
+name: Import test
+on:
+  push:
+    branches: [test/import-1230-2]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 615dc44ef3903001867386569866fae51c38c1e9
+          path: site
+      - run: bash tests/manage.sh
+      - run: |
+          set -eu
+          url=https://xzodetdohinktagxuwhs.supabase.co/functions/v1/ztb-import
+          key=ztb_$(printf "%064d" 0)
+          post(){ curl --max-time 25 -sS -H 'Content-Type: application/json' -H "X-ZTB-Key: $1" --data-binary "$2" "$url" -o out -w "%{http_code}"; }
+          check(){ status=$(post "$1" "$2"); echo "$status"; cat out; test "$status" = "$3"; }
+          check '' '{}' 401
+          check "$key" '{"items":[{"name":"fixture","url":"https://pan.baidu.com/s/example","edition":"current"}]}' 503
+          grep -q disabled out
+          head -c 131073 /dev/zero > big
+          check "$key" '@big' 413
