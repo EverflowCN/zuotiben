@@ -7,7 +7,11 @@ with sync_playwright() as pw:
   p.route('**/*supabase.co/**',lambda r:r.fulfill(json=[] if 'ztb_catalog' in r.request.url else {}))
   p.goto('http://localhost:8080/test/',wait_until='domcontentloaded')
   p.wait_for_selector('#examIntro[open]')
-  assert p.locator('#digits b').count()==4
+  assert p.locator('#digits .rotor-group').count()==4
+  before=p.locator('.rotor-top').all_text_contents()
+  p.wait_for_function("document.getElementById('typed').textContent==='zuotiben.top'")
+  assert p.locator('.rotor-top').all_text_contents()!=before
+  assert p.evaluate("digits.getBoundingClientRect().right<=innerWidth && digits.getBoundingClientRect().left>=0")
   assert p.evaluate('examIntro.scrollWidth<=examIntro.clientWidth+1')
   if width==390:p.wait_for_selector('#examIntro',state='hidden')
   else:p.click('#jump')
