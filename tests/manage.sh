@@ -75,6 +75,11 @@ addEventListener('load',async()=>{
  assert(get('thumbView').src.startsWith('data:image/jpeg;base64,')&&get('thumbView').src.length<=8192,'thumbnail conversion');
  get('thumbUrl').value='https://example.org/book.jpg';get('thumbUrl').oninput();
  get('thumbClear').click();assert(!get('thumbUrl').value&&get('thumbView').hidden,'thumbnail reset');
+ for(const word of ['武','精选','数学二']){
+ get('markText').value=word;get('markText').dispatchEvent(new Event('input',{bubbles:true}));
+ const demo=get('markDemo');assert(demo.textContent===word&&demo.scrollHeight<=demo.clientHeight+1,'fit mark');
+ }
+ get('markReset').click();assert(!get('markDemo').textContent,'reset mark');
  assert(get('bookJump').children.length===3,'editor navigation');
  const drawer=get('drawer'), body=get('drawerBody'), title=drawer.querySelector('header'), actions=drawer.querySelector('footer');
  assert(body&&body.scrollTop===0,'editor starts at top');
