@@ -79,6 +79,13 @@ addEventListener('load',async()=>{
  get('markText').value=word;get('markText').dispatchEvent(new Event('input',{bubbles:true}));
  const demo=get('markDemo');assert(demo.textContent===word&&demo.scrollHeight<=demo.clientHeight+1,'fit mark');
  }
+ const tags=get('tagButtons').children;
+ tags[6].click();tags[7].click();
+ assert(get('tagPreview').textContent==='李林王道','tag preview');
+ get('tagList').querySelectorAll('button')[1].click();
+ assert(get('tagPreview').textContent==='王道李林','tag sort');
+ get('tagList').querySelectorAll('button')[2].click();
+ assert(get('tagPreview').textContent==='李林','tag remove');
  get('markReset').click();assert(!get('markDemo').textContent,'reset mark');
  assert(get('bookJump').children.length===3,'editor navigation');
  const drawer=get('drawer'), body=get('drawerBody'), title=drawer.querySelector('header'), actions=drawer.querySelector('footer');
