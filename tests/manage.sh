@@ -70,7 +70,7 @@ addEventListener('load',async()=>{
  bulk('正选 / 全选').click();bulk('批量上架').click();await tick();assert(books[0].state==='live','bulk publish');fit();
  get('add').click();assert(get('drawer').open,'editor');
  const dt=new DataTransfer(), canvas=document.createElement('canvas');
- dt.items.add(new File([await new Promise(resolve=>canvas.toBlob(resolve))],'test.png',{type:'image/png'}));
+ dt.items.add(new File([Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0))],'test.png',{type:'image/png'}));
  get('thumbFile').files=dt.files;await get('thumbFile').onchange();
  assert(get('thumbView').src.startsWith('data:image/jpeg;base64,')&&get('thumbView').src.length<=8192,'thumbnail conversion');
  get('thumbUrl').value='https://example.org/book.jpg';get('thumbUrl').oninput();
@@ -143,7 +143,10 @@ trap 'kill "$server" || true' EXIT
 sleep 1
 for width in 390 1366; do
   echo "<body><iframe src='/manage/' width='$width' height='820'></iframe></body>" > check.html
+  for attempt in 1 2 3; do
   google-chrome --headless --disable-gpu --no-first-run --user-data-dir="$tmp/profile$width" --window-size="$width,860" --virtual-time-budget=4500 --dump-dom http://127.0.0.1:8765/check.html > "$tmp/result"
+  if grep -q 'data-smoke=' "$tmp/result"; then break; fi
+  done
   grep -o 'data-smoke="[^"]*"' "$tmp/result" || true
   grep -q 'data-smoke="passed"' "$tmp/result"
 done
