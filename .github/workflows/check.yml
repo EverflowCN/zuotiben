@@ -1,0 +1,21 @@
+name: Countdown
+on:
+  push:
+    branches: [test/countdown-1230]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 86ef81b58900df7999df1ec2c2a53fde60d85f13
+          path: site
+      - run: |
+          pip install playwright
+          python -m http.server 8080 -d site &
+          sleep 1
+          python tests/countdown.py
