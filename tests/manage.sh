@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+node --check --input-type=module < site/assets/index.js
+grep -Fq 'href:"/feedback/"' site/assets/index.js
+grep -Fq 'children:"通用"' site/assets/index.js
 tmp=$(mktemp -d)
 cp -R site "$tmp/web"
 cd "$tmp/web"
