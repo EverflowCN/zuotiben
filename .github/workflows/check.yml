@@ -1,0 +1,30 @@
+name: Import test
+on:
+  push:
+    branches: [test/import-1230-1]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 615dc44ef3903001867386569866fae51c38c1e9
+          path: site
+      - run: bash tests/manage.sh
+      - run: |
+          python - <<'PY'
+          from urllib.request import Request,urlopen
+          from urllib.error import HTTPError
+          import json
+          for token,body,expected in [('',b'{}',401),('ztb_'+'0'*64,b'x'*131073,413),('ztb_'+'0'*64,b'{"items":[{"name":"fixture","url":"https://pan.baidu.com/s/example","edition":"current"}]}',503)]:
+              try:
+                  urlopen(Request('https://xzodetdohinktagxuwhs.supabase.co/functions/v1/ztb-import',body,{'Content-Type':'application/json','X-ZTB-Key':token}),timeout=12)
+                  raise AssertionError('unexpected acceptance')
+              except HTTPError as e:
+                  assert e.code==expected,(e.code,expected)
+                  if expected==503: assert json.load(e)['error']=='disabled'
+          PY
