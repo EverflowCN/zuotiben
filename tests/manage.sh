@@ -71,8 +71,15 @@ addEventListener('load',async()=>{
  get('add').click();assert(get('drawer').open,'editor');
  const dt=new DataTransfer(), canvas=document.createElement('canvas');
  dt.items.add(new File([Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0))],'test.png',{type:'image/png'}));
+ const dropData=new DataTransfer();dropData.items.add(dt.files[0]);
  get('thumbFile').files=dt.files;await get('thumbFile').onchange();
  assert(get('thumbView').src.startsWith('data:image/jpeg;base64,')&&get('thumbView').src.length<=8192,'thumbnail conversion');
+ assert(!get('imageRow').hidden&&get('imageName').textContent==='test.jpg','file row');
+ get('moreImage').click();assert(!get('imageActions').hidden,'upload menu');
+ get('openImage').click();assert(get('imageZoom').open,'preview');get('closeZoom').click();
+ get('removeImage').click();assert(get('imageRow').hidden,'remove file');
+ await get('dropImage').ondrop(new DragEvent('drop',{dataTransfer:dropData,bubbles:true,cancelable:true}));
+ assert(!get('imageRow').hidden,'dropped file '+get('thumbHint').textContent);
  get('thumbUrl').value='https://example.org/book.jpg';get('thumbUrl').oninput();
  get('thumbClear').click();assert(!get('thumbUrl').value&&get('thumbView').hidden,'thumbnail reset');
  for(const word of ['武','精选','数学二']){
@@ -90,6 +97,8 @@ addEventListener('load',async()=>{
  assert(get('bookJump').children.length===3,'editor navigation');
  const drawer=get('drawer'), body=get('drawerBody'), title=drawer.querySelector('header'), actions=drawer.querySelector('footer');
  assert(body&&body.scrollTop===0,'editor starts at top');
+ for(const anim of drawer.getAnimations({subtree:true}))if(anim.effect.getTiming().iterations!==Infinity)anim.finish();
+ await tick();
  const initialHeader=title.getBoundingClientRect().top,initialFooter=actions.getBoundingClientRect().bottom;
  for(let i=0;i<4;i++)get('plus').click();
  assert(get('links').children.length===5,'add links');
