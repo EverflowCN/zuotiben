@@ -1,0 +1,17 @@
+name: Upload test
+on:
+  push:
+    branches: [test/upload-1230-3]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 78a80746920fcc575349a3a4e3b02210c176e126
+          path: site
+      - run: bash tests/manage.sh
