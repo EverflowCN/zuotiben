@@ -1,0 +1,17 @@
+name: Thumbnail test
+on:
+  push:
+    branches: [test/thumbnail-1230]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 39d1c8d308eecc30c08d922979b7caa06bcc0a7d
+          path: site
+      - run: bash tests/manage.sh
