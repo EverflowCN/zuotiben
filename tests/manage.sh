@@ -42,10 +42,11 @@ addEventListener('load',async()=>{
  document.querySelectorAll('.actions button')[1].click();await tick();
  assert(document.querySelector('.pin'),'pin');
  document.querySelector('[data-page="styleForm"]').click();
+ const themePick=document.querySelector('select[name=theme]').nextElementSibling.firstChild;themePick.click();
  const swatch=document.querySelector('[data-swatch="jade"]');assert(swatch,'theme swatch');swatch.click();
  assert(document.documentElement.style.getPropertyValue('--accent')==='#176554','live theme preview');
  get('resetStyle').click();assert(document.documentElement.style.getPropertyValue('--accent')==='#3979b9','restore saved theme');
- document.querySelector('[data-swatch="plum"]').click();document.querySelector('[data-page="books"]').click();
+ themePick.click();document.querySelector('[data-swatch="plum"]').click();document.querySelector('[data-page="books"]').click();
  assert(document.documentElement.style.getPropertyValue('--accent')==='#3979b9','discard unsaved preview');
  const bulk=label=>[...document.querySelectorAll('.bulk-bar button')].find(b=>b.textContent===label);
  assert([...document.querySelectorAll('select')].every(s=>s.hidden),'no native select visible');
@@ -69,6 +70,13 @@ addEventListener('load',async()=>{
  bulk('正选 / 全选').click();bulk('一键下架').click();await tick();assert(books[0].state==='offline','bulk offline');
  bulk('正选 / 全选').click();bulk('批量上架').click();await tick();assert(books[0].state==='live','bulk publish');fit();
  get('add').click();assert(get('drawer').open,'editor');
+ const year=get('editor').elements.namedItem('year'),pick=year.nextElementSibling.firstChild;
+ assert(!year.value&&pick.textContent==='请选择','placeholder');
+ assert(get('markFace').nextElementSibling.firstChild.disabled,'disabled font');
+ pick.click();document.querySelector('.pick-pop [role=option]').click();
+ assert(year.value==='2026','year picked');pick.click();
+ assert(document.querySelector('.pick-pop [aria-selected=true]'),'check mark');
+ pick.click();
  const dt=new DataTransfer(), canvas=document.createElement('canvas');
  dt.items.add(new File([Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0))],'test.png',{type:'image/png'}));
  const dropData=new DataTransfer();dropData.items.add(dt.files[0]);
@@ -87,11 +95,17 @@ addEventListener('load',async()=>{
  const demo=get('markDemo');assert(demo.textContent===word&&demo.scrollHeight<=demo.clientHeight+1,'fit mark');
  }
  const tags=get('tagButtons').children;
- tags[6].click();tags[7].click();
+ tags[6].click();tags[7].click();await tick();
+ const icon=get('tagList').querySelector('.pick-trigger');icon.click();
+ const lookup=document.querySelector('.pick-pop input');assert(lookup,'icon search');
+ lookup.value='星标';lookup.dispatchEvent(new Event('input'));
+ assert(document.querySelectorAll('.pick-pop [role=option]').length===1,'filter icons');
+ document.querySelector('.pick-pop [role=option]').click();await tick();
+ assert(get('tagList').querySelector('select').value==='星标','picked icon');
  assert(get('tagPreview').textContent==='李林王道','tag preview');
- get('tagList').querySelectorAll('button')[1].click();
+ get('tagList').querySelectorAll('button:not(.pick-trigger)')[1].click();
  assert(get('tagPreview').textContent==='王道李林','tag sort');
- get('tagList').querySelectorAll('button')[2].click();
+ get('tagList').querySelectorAll('button:not(.pick-trigger)')[2].click();
  assert(get('tagPreview').textContent==='李林','tag remove');
  get('markReset').click();assert(!get('markDemo').textContent,'reset mark');
  assert(get('bookJump').children.length===3,'editor navigation');
