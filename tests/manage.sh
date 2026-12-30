@@ -150,6 +150,9 @@ addEventListener('load',async()=>{
  assert(get('impPanel').querySelectorAll('.ztb-tag').length===4&&get('impPanel').textContent.includes('预览封面')&&!get('impPanel').querySelector('img'),'tags and private preview');fit();
  [...get('impPanel').querySelectorAll('button')].find(b=>b.textContent==='生成密钥').click();await tick();
  assert(get('impPanel').querySelector('input').value==='mock-key','one-time key');
+ const noticeName=get('impPanel').querySelector('details input'),noticeBody=get('impPanel').querySelector('details textarea');
+ noticeName.value='314';noticeName.oninput();noticeName.closest('details').open=true;fit();
+ assert(noticeBody.value.includes('314 管理员')&&noticeBody.value.includes('暂未开放')&&noticeBody.value.includes('"tags"')&&noticeBody.value.includes('"cover"')&&!noticeBody.value.includes('mock-key')&&!noticeBody.value.includes('admin@example.org'),'notice');
  document.querySelector('[data-page="books"]').click();assert(!get('impPanel').children.length,'key cleanup');
  for(const tab of document.querySelectorAll('nav button')){
  tab.click();assert(!document.querySelector('.desk-glide'),'no floating navigation line');await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
