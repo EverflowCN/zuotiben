@@ -37,11 +37,18 @@ addEventListener('load',async()=>{
  await tick();
  assert(!get('workspace').hidden&&get('login').hidden,'permission gate');
  assert(get('rows').textContent.includes('代数练习'),'books');
+ const aligned=(selector,label)=>{
+ const rects=[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
+ assert(rects.length>=2&&rects.every(r=>Math.abs(rects[0].top-r.top)<1&&Math.abs(rects[0].bottom-r.bottom)<1),label+' '+innerWidth+' '+rects.map(r=>r.top+'-'+r.bottom).join(','));
+ };
+ aligned('#books .bar button','filters');
+ aligned('#rows .row:first-child .actions button','actions');
  const fit=()=>assert(document.documentElement.scrollWidth<=innerWidth+1,'overflow '+innerWidth);
  fit();
  document.querySelectorAll('.actions button')[1].click();await tick();
  assert(document.querySelector('.pin'),'pin');
  document.querySelector('[data-page="styleForm"]').click();
+ fit();if(innerWidth>=360)aligned('#styleForm .ui-grid .pick-trigger','style');
  const themePick=document.querySelector('select[name=theme]').nextElementSibling.firstChild;themePick.click();
  const swatch=document.querySelector('[data-swatch="jade"]');assert(swatch,'theme swatch');swatch.click();
  assert(document.documentElement.style.getPropertyValue('--accent')==='#176554','live theme preview');
@@ -113,6 +120,9 @@ addEventListener('load',async()=>{
  assert(body&&body.scrollTop===0,'editor starts at top');
  for(const anim of drawer.getAnimations({subtree:true}))if(anim.effect.getTiming().iterations!==Infinity)anim.finish();
  await tick();
+ aligned('#editor .drawer-pin .pin-toggle,#editor .drawer-pin input[type=number]','pin');
+ if(innerWidth>=360)aligned('#markPanel .pair:first-of-type .pick-trigger,#markColor,#markFace+.pick-wrap button','mark');
+ aligned('#tagList>div:first-child label:first-child input,#tagList>div:first-child .pick-trigger','tags');
  const initialHeader=title.getBoundingClientRect().top,initialFooter=actions.getBoundingClientRect().bottom;
  for(let i=0;i<4;i++)get('plus').click();
  assert(get('links').children.length===5,'add links');
@@ -186,7 +196,7 @@ import json,time
 def cmd(path,body=None):
  req=Request('http://localhost:9515'+path,json.dumps(body).encode() if body is not None else None,{'Content-Type':'application/json'})
  return json.load(urlopen(req,timeout=30))['value']
-for w in [390,1366]:
+for w in [390,768,1366,320]:
  open('check.html','w').write(f"<body><iframe src='/manage/' width='{w}' height='820'></iframe></body>")
  session=cmd('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless','--disable-gpu',f'--window-size={w},860']}}}})
  root='/session/'+session['sessionId']
