@@ -1,0 +1,17 @@
+name: Switch
+on:
+  push:
+    branches: [test/switch-1230]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: 3e31d60c02d8180b104487eea7f3f62a4629f660
+          path: site
+      - run: bash tests/manage.sh
