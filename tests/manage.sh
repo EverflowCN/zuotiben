@@ -162,12 +162,26 @@ python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
 server=$!
 trap 'kill "$server" || true' EXIT
 sleep 1
-for width in 390 1366; do
-  echo "<body><iframe src='/manage/' width='$width' height='820'></iframe></body>" > check.html
-  for attempt in 1 2 3; do
-  google-chrome --headless --disable-gpu --no-first-run --user-data-dir="$tmp/profile$width" --window-size="$width,860" --virtual-time-budget=4500 --dump-dom http://127.0.0.1:8765/check.html > "$tmp/result"
-  if grep -q 'data-smoke=' "$tmp/result"; then break; fi
-  done
-  grep -o 'data-smoke="[^"]*"' "$tmp/result" || true
-  grep -q 'data-smoke="passed"' "$tmp/result"
-done
+chromedriver --port=9515 > /dev/null 2>&1 &
+driver=$!
+trap 'kill "$server" "$driver" || true' EXIT
+sleep 1
+python3 - <<'PY'
+from urllib.request import Request,urlopen
+import json,time
+def cmd(path,body=None):
+ req=Request('http://localhost:9515'+path,json.dumps(body).encode() if body is not None else None,{'Content-Type':'application/json'})
+ return json.load(urlopen(req,timeout=30))['value']
+for w in [390,1366]:
+ open('check.html','w').write(f"<body><iframe src='/manage/' width='{w}' height='820'></iframe></body>")
+ session=cmd('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless','--disable-gpu',f'--window-size={w},860']}}}})
+ root='/session/'+session['sessionId']
+ cmd(root+'/url',{'url':'http://127.0.0.1:8765/check.html'})
+ for _ in range(120):
+  result=cmd(root+'/execute/sync',{'script':'return document.body.dataset.smoke || ""','args':[]})
+  if result:break
+  time.sleep(.1)
+ print(w,result)
+ urlopen(Request('http://localhost:9515'+root,method='DELETE'))
+ assert result=='passed',result
+PY
