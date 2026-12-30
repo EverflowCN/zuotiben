@@ -1,0 +1,17 @@
+name: Notice
+on:
+  push:
+    branches: [test/notice-1230]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EverflowCN/zuotiben-top
+          ref: e2cdbb89912cc79ca92b9bb461dd635a17820836
+          path: site
+      - run: bash tests/manage.sh
