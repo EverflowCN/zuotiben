@@ -69,6 +69,12 @@ addEventListener('load',async()=>{
  bulk('正选 / 全选').click();bulk('一键下架').click();await tick();assert(books[0].state==='offline','bulk offline');
  bulk('正选 / 全选').click();bulk('批量上架').click();await tick();assert(books[0].state==='live','bulk publish');fit();
  get('add').click();assert(get('drawer').open,'editor');
+ const dt=new DataTransfer(), canvas=document.createElement('canvas');
+ dt.items.add(new File([await new Promise(resolve=>canvas.toBlob(resolve))],'test.png',{type:'image/png'}));
+ get('thumbFile').files=dt.files;await get('thumbFile').onchange();
+ assert(get('thumbView').src.startsWith('data:image/jpeg;base64,')&&get('thumbView').src.length<=8192,'thumbnail conversion');
+ get('thumbUrl').value='https://example.org/book.jpg';get('thumbUrl').oninput();
+ get('thumbClear').click();assert(!get('thumbUrl').value&&get('thumbView').hidden,'thumbnail reset');
  assert(get('bookJump').children.length===3,'editor navigation');
  const drawer=get('drawer'), body=get('drawerBody'), title=drawer.querySelector('header'), actions=drawer.querySelector('footer');
  assert(body&&body.scrollTop===0,'editor starts at top');
