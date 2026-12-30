@@ -26,6 +26,7 @@ window.fetch=async(url,opts)=>{
   return Response.json({ok:true})
  }
  if(url.endsWith('ztb_notes'))return Response.json(['error','want'].map(kind=>({kind,id:kind,rev:1,subject:'sample',created:'2026-01-01',body:'private sample',display_text:'',reply:''})));
+ if(url.endsWith('ztb_import_admin'))return Response.json({enabled:false,today:0,count:1,accounts:[{uid:'demo',email:'admin@example.org',used:0}],pending:[{id:'1',email:'demo',item:{url:'https://pan.baidu.com/s/example',year:2026,name:'示例'}}],secret:op==='issue'?'mock-key':null});
  if(url.endsWith('ztb_manage'))return Response.json({owner:true,style:{theme:'ink',cols:3,density:'regular'},accounts:window.demoAdmins||[],invitations:[]});
  if(!url.endsWith('ztb_books'))throw Error('unexpected route');
  if(op==='save')books[0]=args; if(op==='bulk_state')books[0].state=args.state;
@@ -144,6 +145,11 @@ addEventListener('load',async()=>{
  remove.click();assert(get('links').children.length===4,'remove link');
  get('cancel').click();get('add').click();assert(body.scrollTop===0,'reopen resets scroll');get('cancel').click();
  assert(!get('drawer').open,'cancel');
+ get('importTab').click();await tick();fit();
+ assert(get('impPanel').textContent.includes('示例'),'import queue');
+ [...get('impPanel').querySelectorAll('button')].find(b=>b.textContent==='生成密钥').click();await tick();
+ assert(get('impPanel').querySelector('input').value==='mock-key','one-time key');
+ document.querySelector('[data-page="books"]').click();assert(!get('impPanel').children.length,'key cleanup');
  for(const tab of document.querySelectorAll('nav button')){
  tab.click();assert(!document.querySelector('.desk-glide'),'no floating navigation line');await tick();assert(!get(tab.dataset.page).hidden,'navigation');fit()
  }
